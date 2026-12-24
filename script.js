@@ -1,4 +1,8 @@
 (() => {
+  // Dán URL Cloudflare Worker sau khi deploy (ví dụ: "https://fl-me-api.ten-cua-ban.workers.dev")
+  // Để trống "" nếu muốn chạy tạm bằng dữ liệu mẫu + localStorage.
+  const API_URL = "";
+
   const DEFAULT_STORIES = [
     {
       id: "1",
@@ -122,7 +126,7 @@
   });
 
   // Stories State
-  const loadStories = () => {
+  const loadLocalStories = () => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [...DEFAULT_STORIES];
@@ -133,7 +137,7 @@
     }
   };
 
-  let stories = loadStories();
+  let stories = loadLocalStories();
   let activeFilter = "all";
 
   const createExcerpt = (text) => {
@@ -240,6 +244,21 @@
     });
   };
 
+  const fetchRemoteStories = async () => {
+    if (!API_URL) return;
+    try {
+      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.stories) && data.stories.length) {
+        stories = data.stories;
+        renderStories();
+      }
+    } catch {
+      // Giữ lại dữ liệu cục bộ nếu không kết nối được API
+    }
+  };
+
   filterButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       filterButtons.forEach((b) => b.classList.remove("active"));
@@ -249,7 +268,7 @@
     });
   });
 
-  storyForm?.addEventListener("submit", (e) => {
+  storyForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const title = document.getElementById("storyTitle")?.value.trim();
     const category = document.getElementById("storyCategory")?.value || "Đời thường";
@@ -260,31 +279,68 @@
 
     if (!title || !author || !content) return;
 
-    const now = new Date();
-    const date = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
-    const newStory = {
-      id: String(Date.now()),
-      title,
-      category,
-      location,
-      author,
-      date,
-      image: imageInput || `https://picsum.photos/seed/story-${Date.now()}/800/560`,
-      content
-    };
+    const submitBtn = storyForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    if (formStatus) formStatus.textContent = "Đang lưu câu chuyện...";
 
-    stories = [newStory, ...stories];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
-    activeFilter = "all";
-    filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-    renderStories();
-    storyForm.reset();
+    try {
+      let createdStory = null;
 
-    if (formStatus) {
-      formStatus.textContent = "Đã đăng câu chuyện mới vào thư viện!";
+      if (API_URL) {
+        const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            category,
+            author,
+            location,
+            image: imageInput,
+            content
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Không thể lưu câu chuyện lên máy chủ.");
+        }
+        createdStory = data.story;
+      } else {
+        const now = new Date();
+        const date = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+        createdStory = {
+          id: String(Date.now()),
+          title,
+          category,
+          location,
+          author,
+          date,
+          image: imageInput || `https://picsum.photos/seed/story-${Date.now()}/800/560`,
+          content
+        };
+      }
+
+      stories = [createdStory, ...stories];
+      if (!API_URL) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
+      }
+      activeFilter = "all";
+      filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+      renderStories();
+      storyForm.reset();
+
+      if (formStatus) {
+        formStatus.textContent = "Đã đăng câu chuyện mới vào thư viện!";
+      }
+      document.getElementById("stories")?.scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      if (formStatus) {
+        formStatus.textContent = err.message || "Có lỗi xảy ra, vui lòng thử lại.";
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    document.getElementById("stories")?.scrollIntoView({ behavior: "smooth" });
   });
 
   renderStories();
+  fetchRemoteStories();
 })();
