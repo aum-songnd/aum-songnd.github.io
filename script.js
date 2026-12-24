@@ -1,17 +1,101 @@
 (() => {
+  const DEFAULT_STORIES = [
+    {
+      id: "1",
+      title: "Chuyến tàu sớm qua đèo Hải Vân",
+      category: "Hành trình",
+      location: "Huế – Đà Nẵng",
+      author: "Minh Anh",
+      date: "12/12/2026",
+      image: "https://picsum.photos/seed/train-coast/800/560",
+      content:
+        "5 giờ sáng, toa tàu còn ngái ngủ bỗng bừng tỉnh khi ánh nắng đầu tiên chạm vào mặt biển. Qua ô cửa kính mở hé, gió biển mang theo vị mặn và tiếng sóng vỗ rì rào dưới chân núi.\n\nKhoảnh khắc đoàn tàu uốn lượn quanh triền đèo khiến ai cũng lặng im ngắm nhìn, quên cả việc giơ điện thoại lên chụp vội."
+    },
+    {
+      id: "2",
+      title: "Góc cà phê quen sau cơn mưa rào",
+      category: "Đời thường",
+      location: "Hà Nội",
+      author: "Hoàng Nam",
+      date: "08/12/2026",
+      image: "https://picsum.photos/seed/rainy-cafe/800/560",
+      content:
+        "Cơn mưa bất chợt làm cả con phố chậm lại. Ngồi bên hiên quán nhỏ, nghe tiếng nước rơi trên mái tôn và mùi đất ẩm quyện với hương cà phê rang.\n\nĐôi khi một buổi chiều bị kẹt mưa lại là món quà để mình có cớ nghỉ ngơi và đọc nốt vài chương sách còn dang dở."
+    },
+    {
+      id: "3",
+      title: "Nụ cười ở phiên chợ vùng cao",
+      category: "Con người",
+      location: "Hà Giang",
+      author: "Thu Hà",
+      date: "02/12/2026",
+      image: "https://picsum.photos/seed/mountain-market/800/560",
+      content:
+        "Sương sớm vẫn còn giăng kín lối đi nhưng phiên chợ đã rộn ràng tiếng nói cười. Những gùi rau tươi, sắc áo thổ cẩm rực rỡ làm ấm cả một góc núi.\n\nBà cụ bán mật ong dúi vào tay tôi quả táo mèo nhỏ, bảo ăn cho đỡ lạnh rồi cười hiền hậu."
+    },
+    {
+      id: "4",
+      title: "Rừng thông trong sương mù buổi sáng",
+      category: "Thiên nhiên",
+      location: "Đà Lạt",
+      author: "Quốc Bảo",
+      date: "27/11/2026",
+      image: "https://picsum.photos/seed/pine-mist/800/560",
+      content:
+        "6 giờ sáng trên đồi thông, từng tia nắng xuyên qua màn sương dày đặc tạo thành những vệt sáng kỳ ảo. Không khí se lạnh khiến hơi thở cũng hóa thành làn khói mỏng.\n\nĐứng giữa rừng cây yên tĩnh, mọi ồn ào của thành phố dường như lùi lại phía sau."
+    },
+    {
+      id: "5",
+      title: "Đèn lồng phố cổ khi hoàng hôn buông",
+      category: "Hành trình",
+      location: "Hội An",
+      author: "Lan Phương",
+      date: "20/11/2026",
+      image: "https://picsum.photos/seed/lantern-evening/800/560",
+      content:
+        "Khi bầu trời chuyển sang màu xanh thẫm, hàng trăm chiếc đèn lồng bắt đầu tỏa sáng dọc bờ sông Hoài. Ánh đèn phản chiếu xuống mặt nước lấp lánh như dải ngân hà thu nhỏ.\n\nMỗi bước chân trên nền gạch cũ đều mang cảm giác bình yên đến lạ."
+    },
+    {
+      id: "6",
+      title: "Bữa cơm chiều bên hiên nhà",
+      category: "Đời thường",
+      location: "Bến Tre",
+      author: "Tuấn Kiệt",
+      date: "14/11/2026",
+      image: "https://picsum.photos/seed/countryside-sunset/800/560",
+      content:
+        "Trở về quê sau nhiều tháng bận rộn, điều khiến mình nhớ nhất vẫn là mâm cơm giản dị dưới rặng dừa xanh. Tiếng gió thổi xào xạc hòa cùng câu chuyện hỏi thăm rôm rả.\n\nHóa ra hạnh phúc đôi khi chỉ nằm gọn trong một bữa cơm đủ mặt người thân."
+    }
+  ];
+
+  const STORAGE_KEY = "ke_bang_anh_stories_v1";
   const root = document.documentElement;
   const themeToggle = document.getElementById("themeToggle");
   const themeIcon = themeToggle?.querySelector(".theme-icon");
   const menuToggle = document.getElementById("menuToggle");
   const navLinks = document.getElementById("navLinks");
   const yearEl = document.getElementById("year");
-  const contactForm = document.getElementById("contactForm");
+  const storiesGrid = document.getElementById("storiesGrid");
+  const storyCountEl = document.getElementById("storyCount");
+  const filterButtons = document.querySelectorAll(".filter-btn");
+  const storyForm = document.getElementById("storyForm");
   const formStatus = document.getElementById("formStatus");
+
+  const modal = document.getElementById("storyModal");
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalClose = document.getElementById("modalClose");
+  const modalImage = document.getElementById("modalImage");
+  const modalCategory = document.getElementById("modalCategory");
+  const modalInfo = document.getElementById("modalInfo");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalText = document.getElementById("modalText");
+  const modalAuthor = document.getElementById("modalAuthor");
 
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
   }
 
+  // Theme
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
     if (themeIcon) {
@@ -37,12 +121,170 @@
     link.addEventListener("click", () => navLinks.classList.remove("open"));
   });
 
-  contactForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = document.getElementById("name")?.value.trim();
-    if (formStatus) {
-      formStatus.textContent = `Cảm ơn ${name || "bạn"}! Tin nhắn đã được ghi nhận.`;
+  // Stories State
+  const loadStories = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [...DEFAULT_STORIES];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_STORIES];
+    } catch {
+      return [...DEFAULT_STORIES];
     }
-    contactForm.reset();
+  };
+
+  let stories = loadStories();
+  let activeFilter = "all";
+
+  const createExcerpt = (text) => {
+    const clean = text.replace(/\s+/g, " ").trim();
+    return clean.length > 105 ? `${clean.slice(0, 105)}...` : clean;
+  };
+
+  const openModal = (story) => {
+    if (!modal) return;
+    modalImage.src = story.image;
+    modalImage.alt = story.title;
+    modalCategory.textContent = story.category;
+    modalInfo.textContent = `${story.location || "Việt Nam"} · ${story.date}`;
+    modalTitle.textContent = story.title;
+    modalText.textContent = story.content;
+    modalAuthor.textContent = `Ghi lại bởi ${story.author}`;
+    modal.hidden = false;
+    modal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  };
+
+  const closeModal = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  };
+
+  modalClose?.addEventListener("click", closeModal);
+  modalBackdrop?.addEventListener("click", closeModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal && !modal.hidden) {
+      closeModal();
+    }
   });
+
+  const renderStories = () => {
+    if (!storiesGrid) return;
+    if (storyCountEl) {
+      storyCountEl.textContent = String(stories.length);
+    }
+
+    const filtered =
+      activeFilter === "all"
+        ? stories
+        : stories.filter((s) => s.category === activeFilter);
+
+    storiesGrid.innerHTML = "";
+    filtered.forEach((story) => {
+      const card = document.createElement("article");
+      card.className = "story-card";
+      card.tabIndex = 0;
+
+      const img = document.createElement("img");
+      img.className = "story-thumb";
+      img.src = story.image;
+      img.alt = story.title;
+      img.loading = "lazy";
+
+      const body = document.createElement("div");
+      body.className = "story-body";
+
+      const metaTop = document.createElement("div");
+      metaTop.className = "story-meta-top";
+
+      const tag = document.createElement("span");
+      tag.className = "story-tag";
+      tag.textContent = story.category;
+
+      const loc = document.createElement("span");
+      loc.textContent = story.location || "Việt Nam";
+      metaTop.append(tag, loc);
+
+      const title = document.createElement("h3");
+      title.textContent = story.title;
+
+      const excerpt = document.createElement("p");
+      excerpt.className = "story-excerpt";
+      excerpt.textContent = createExcerpt(story.content);
+
+      const footer = document.createElement("div");
+      footer.className = "story-footer";
+
+      const author = document.createElement("span");
+      author.textContent = `${story.author} · ${story.date}`;
+
+      const readMore = document.createElement("span");
+      readMore.className = "read-more";
+      readMore.textContent = "Đọc tiếp →";
+      footer.append(author, readMore);
+
+      body.append(metaTop, title, excerpt, footer);
+      card.append(img, body);
+
+      card.addEventListener("click", () => openModal(story));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal(story);
+        }
+      });
+
+      storiesGrid.appendChild(card);
+    });
+  };
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter || "all";
+      renderStories();
+    });
+  });
+
+  storyForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = document.getElementById("storyTitle")?.value.trim();
+    const category = document.getElementById("storyCategory")?.value || "Đời thường";
+    const author = document.getElementById("storyAuthor")?.value.trim();
+    const location = document.getElementById("storyLocation")?.value.trim() || "Việt Nam";
+    const imageInput = document.getElementById("storyImage")?.value.trim();
+    const content = document.getElementById("storyContent")?.value.trim();
+
+    if (!title || !author || !content) return;
+
+    const now = new Date();
+    const date = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+    const newStory = {
+      id: String(Date.now()),
+      title,
+      category,
+      location,
+      author,
+      date,
+      image: imageInput || `https://picsum.photos/seed/story-${Date.now()}/800/560`,
+      content
+    };
+
+    stories = [newStory, ...stories];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
+    activeFilter = "all";
+    filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+    renderStories();
+    storyForm.reset();
+
+    if (formStatus) {
+      formStatus.textContent = "Đã đăng câu chuyện mới vào thư viện!";
+    }
+    document.getElementById("stories")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  renderStories();
 })();
