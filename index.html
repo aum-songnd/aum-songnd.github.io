@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Trang giới thiệu cá nhân & dự án công nghệ - Hosted on GitHub Pages" />
+  <title>SongND — Digital Studio & Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="logo">
+        <span class="logo-dot"></span>
+        <span>songnd<span class="accent">.io</span></span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="#features">Dịch vụ</a>
+        <a href="#projects">Dự án</a>
+        <a href="#about">Giới thiệu</a>
+        <a href="#contact" class="btn btn-sm btn-primary">Liên hệ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện">
+          <span class="theme-icon">🌙</span>
+        </button>
+        <button id="menuToggle" class="icon-btn mobile-only" aria-label="Mở menu">
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="badge">✨ Sẵn sàng trên GitHub Pages</div>
+          <h1>Xây dựng sản phẩm web <span class="gradient-text">nhanh, đẹp &amp; tối ưu</span>.</h1>
+          <p class="hero-desc">
+            Landing page hiện đại được thiết kế tối giản, tốc độ tải tức thì và tương thích hoàn hảo trên mọi thiết bị.
+          </p>
+          <div class="hero-cta">
+            <a href="#projects" class="btn btn-primary">Xem dự án</a>
+            <a href="#contact" class="btn btn-outline">Kết nối ngay</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat">
+              <strong>100%</strong>
+              <span>Static &amp; Fast</span>
+            </div>
+            <div class="stat">
+              <strong>Responsive</strong>
+              <span>Mobile First</span>
+            </div>
+            <div class="stat">
+              <strong>Free</strong>
+              <span>GitHub.io Hosting</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="code-window">
+            <div class="window-header">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+              <span class="window-title">index.html</span>
+            </div>
+            <pre class="window-body"><code><span class="c-tag">&lt;section</span> <span class="c-attr">class</span>=<span class="c-str">"hero"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;h1&gt;</span>Hello, GitHub.io!<span class="c-tag">&lt;/h1&gt;</span>
+  <span class="c-tag">&lt;p&gt;</span>
+    Deploy nhanh chóng,
+    miễn phí &amp; bảo mật HTTPS.
+  <span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;/section&gt;</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-tag">Tính năng nổi bật</span>
+          <h2>Mọi thứ bạn cần cho một Landing Page</h2>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">⚡</div>
+            <h3>Tốc độ vượt trội</h3>
+            <p>Không phụ thuộc framework nặng nề, mã nguồn thuần HTML/CSS/JS giúp điểm Lighthouse luôn đạt mức tối đa.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🎨</div>
+            <h3>Dark &amp; Light Mode</h3>
+            <p>Hỗ trợ chuyển đổi giao diện sáng/tối mượt mà và tự động ghi nhớ lựa chọn của người dùng.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">📱</div>
+            <h3>Chuẩn Responsive</h3>
+            <p>Bố cục tự động co giãn linh hoạt từ màn hình điện thoại, máy tính bảng đến màn hình desktop rộng.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section id="projects" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-tag">Dự án tiêu biểu</span>
+          <h2>Sản phẩm &amp; Thử nghiệm</h2>
+        </div>
+
+        <div class="grid-3">
+          <article class="project-card">
+            <div class="project-thumb thumb-1">
+              <span>01</span>
+            </div>
+            <div class="project-body">
+              <h3>Web Portfolio</h3>
+              <p>Trang giới thiệu cá nhân tối giản, tập trung vào trải nghiệm đọc và trình bày dự án.</p>
+              <div class="tags">
+                <span>HTML5</span>
+                <span>CSS3</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <div class="project-thumb thumb-2">
+              <span>02</span>
+            </div>
+            <div class="project-body">
+              <h3>SaaS Landing</h3>
+              <p>Giao diện giới thiệu sản phẩm phần mềm với bảng giá và khu vực kêu gọi hành động rõ ràng.</p>
+              <div class="tags">
+                <span>UI/UX</span>
+                <span>Responsive</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <div class="project-thumb thumb-3">
+              <span>03</span>
+            </div>
+            <div class="project-body">
+              <h3>Docs &amp; Blog</h3>
+              <p>Hệ thống tài liệu tĩnh host trực tiếp trên GitHub Pages với tốc độ truy cập toàn cầu.</p>
+              <div class="tags">
+                <span>GitHub Pages</span>
+                <span>HTTPS</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section">
+      <div class="container about-box">
+        <div>
+          <span class="section-tag">Về trang web này</span>
+          <h2>Đơn giản, hiệu quả và dễ tùy biến</h2>
+          <p>
+            Bạn có thể chỉnh sửa nội dung trong <code>index.html</code>, thay đổi bảng màu trong <code>styles.css</code>
+            và đẩy lên GitHub để trang web tự động cập nhật chỉ sau vài giây.
+          </p>
+        </div>
+        <a href="#contact" class="btn btn-primary">Bắt đầu ngay</a>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="section section-alt">
+      <div class="container contact-wrap">
+        <div class="section-head">
+          <span class="section-tag">Liên hệ</span>
+          <h2>Gửi lời nhắn</h2>
+          <p>Điền thông tin bên dưới để kết nối hoặc trao đổi về dự án mới.</p>
+        </div>
+
+        <form id="contactForm" class="contact-form">
+          <div class="form-row">
+            <input type="text" id="name" placeholder="Tên của bạn" required />
+            <input type="email" id="email" placeholder="Email của bạn" required />
+          </div>
+          <textarea id="message" rows="4" placeholder="Nội dung lời nhắn..." required></textarea>
+          <button type="submit" class="btn btn-primary">Gửi tin nhắn</button>
+          <p id="formStatus" class="form-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© <span id="year"></span> SongND. Hosted on GitHub Pages.</p>
+      <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Lên đầu trang ↑</a>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
