@@ -65,23 +65,13 @@
     maxZoom: 16
   });
 
-  const lightTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO"
-  });
-  const darkTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO"
-  });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
 
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
     if (themeIcon) themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
-    if (theme === "dark") {
-      if (map.hasLayer(lightTiles)) map.removeLayer(lightTiles);
-      if (!map.hasLayer(darkTiles)) darkTiles.addTo(map);
-    } else {
-      if (map.hasLayer(darkTiles)) map.removeLayer(darkTiles);
-      if (!map.hasLayer(lightTiles)) lightTiles.addTo(map);
-    }
   };
 
   const savedTheme = localStorage.getItem("theme");
@@ -109,10 +99,16 @@
     if (story.province && provinceCenterMap.has(story.province)) {
       return story.province;
     }
-    const locNorm = normalizeText(story.location);
+    const locNorm = normalizeText([story.province, story.location].join(" "));
     for (const p of provincesMeta) {
       if (locNorm.includes(normalizeText(p.name))) {
         return p.name;
+      }
+      if (p.sapNhap) {
+        const parts = p.sapNhap.split(",").map((x) => normalizeText(x));
+        if (parts.some((part) => part && locNorm.includes(part))) {
+          return p.name;
+        }
       }
     }
     return story.province || story.location || "";
@@ -137,7 +133,7 @@
       if (p) covered.add(p);
     });
     if (mapStatsEl) {
-      mapStatsEl.textContent = `${stories.length} ảnh đã ghim · ${covered.size}/${provincesMeta.length || 65} tỉnh thành & quần đảo`;
+      mapStatsEl.textContent = `${stories.length} ảnh đã ghim · ${covered.size}/${provincesMeta.length || 36} tỉnh thành & quần đảo`;
     }
     if (geoJsonLayer) {
       geoJsonLayer.setStyle((feature) => {
@@ -182,7 +178,7 @@
     if (!storiesList) return;
 
     if (selectedProvinceTitle) {
-      selectedProvinceTitle.textContent = selectedProvince || "Toàn quốc (63 tỉnh & 2 quần đảo)";
+      selectedProvinceTitle.textContent = selectedProvince || "Toàn quốc (34 tỉnh thành & 2 quần đảo)";
     }
     if (clearProvinceBtn) {
       clearProvinceBtn.hidden = !selectedProvince;
@@ -312,7 +308,7 @@
         sorted.forEach((p) => {
           const opt = document.createElement("option");
           opt.value = p.name;
-          opt.textContent = p.type === "archipelago" ? `${p.name} (${p.note})` : p.name;
+          opt.textContent = p.note ? `${p.name} (${p.note})` : p.name;
           storyProvince.appendChild(opt);
         });
       }
