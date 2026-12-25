@@ -673,6 +673,10 @@
 
     if (!title || !content) return;
 
+    const isEdit = Boolean(editingStoryId);
+    const password = prompt(isEdit ? "Nhập mật khẩu để lưu thay đổi:" : "Nhập mật khẩu để ghim ảnh mới:");
+    if (password === null) return;
+
     const submitBtn = storyForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     if (formStatus) formStatus.textContent = "Đang lưu & ghim lên bản đồ...";
@@ -693,14 +697,16 @@
       const lat = pendingCoords?.lat ?? center?.lat ?? null;
       const lng = pendingCoords?.lng ?? center?.lng ?? null;
 
-      const isEdit = Boolean(editingStoryId);
       const endpoint = isEdit
         ? `${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(editingStoryId)}`
         : `${API_URL.replace(/\/$/, "")}/api/stories`;
 
       const res = await fetch(endpoint, {
         method: isEdit ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Password": password
+        },
         body: JSON.stringify({
           title,
           date: dateValue,

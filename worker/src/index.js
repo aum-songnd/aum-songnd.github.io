@@ -3,8 +3,19 @@ const ALLOWED_CATEGORIES = new Set(["Đời thường", "Hành trình", "Con ng�
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-Delete-Password"
+  "Access-Control-Allow-Headers": "Content-Type, X-Delete-Password, X-Admin-Password"
 };
+
+function requireSecretPassword(request, env) {
+  const provided =
+    request.headers.get("X-Admin-Password") ||
+    request.headers.get("X-Delete-Password") ||
+    "";
+  if (!env.DELETE_PASSWORD || provided !== env.DELETE_PASSWORD) {
+    return jsonResponse({ error: "Mật khẩu không đúng." }, 403);
+  }
+  return null;
+}
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -456,6 +467,9 @@ function normalizeStoryRow(row) {
 
     if (url.pathname === "/api/stories" && request.method === "POST") {
       try {
+        const authErr = requireSecretPassword(request, env);
+        if (authErr) return authErr;
+
         const body = await request.json();
         const title = String(body.title || "").trim().slice(0, 140);
         const category = ALLOWED_CATEGORIES.has(body.category) ? body.category : "Đời thường";
@@ -516,6 +530,9 @@ function normalizeStoryRow(row) {
     const itemMatch = url.pathname.match(/^\/api\/stories\/(\d+)$/);
     if (itemMatch && request.method === "PUT") {
       try {
+        const authErr = requireSecretPassword(request, env);
+        if (authErr) return authErr;
+
         const id = Number(itemMatch[1]);
         const body = await request.json();
         const title = String(body.title || "").trim().slice(0, 140);
@@ -579,10 +596,8 @@ function normalizeStoryRow(row) {
 
     if (itemMatch && request.method === "DELETE") {
       try {
-        const providedPassword = request.headers.get("X-Delete-Password") || "";
-        if (!env.DELETE_PASSWORD || providedPassword !== env.DELETE_PASSWORD) {
-          return jsonResponse({ error: "Mật khẩu xóa không đúng." }, 403);
-        }
+        const authErr = requireSecretPassword(request, env);
+        if (authErr) return authErr;
 
         const id = Number(itemMatch[1]);
         const result = await env.DB.prepare("DELETE FROM stories WHERE id = ?")
