@@ -28,9 +28,7 @@
   const storyLocation = document.getElementById("storyLocation");
   const storyDateInput = document.getElementById("storyDate");
   const storyImageFile = document.getElementById("storyImageFile");
-  const imagePreviewWrap = document.getElementById("imagePreviewWrap");
-  const imagePreview = document.getElementById("imagePreview");
-  const clearImageBtn = document.getElementById("clearImageBtn");
+  const imagePreviewGrid = document.getElementById("imagePreviewGrid");
   const formStatus = document.getElementById("formStatus");
 
   // Reader modal
@@ -38,10 +36,17 @@
   const modalBackdrop = document.getElementById("modalBackdrop");
   const modalClose = document.getElementById("modalClose");
   const modalImage = document.getElementById("modalImage");
+  const modalPrevBtn = document.getElementById("modalPrevBtn");
+  const modalNextBtn = document.getElementById("modalNextBtn");
+  const modalGalleryCount = document.getElementById("modalGalleryCount");
+  const modalThumbs = document.getElementById("modalThumbs");
   const modalInfo = document.getElementById("modalInfo");
   const modalTitle = document.getElementById("modalTitle");
   const modalText = document.getElementById("modalText");
   const modalDeleteBtn = document.getElementById("modalDeleteBtn");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxClose = document.getElementById("lightboxClose");
 
   let stories = [];
   let geoFeatures = [];
@@ -50,9 +55,11 @@
   let selectedProvince = "";
   let searchQuery = "";
   let pendingCoords = null; // { lat, lng, province }
-  let uploadedImageDataUrl = "";
+  let uploadedImages = [];
   let imageCompressionPromise = null;
   let currentModalStory = null;
+  let currentGalleryImages = [];
+  let currentGalleryIndex = 0;
 
   // Initialize Leaflet Map centered on Vietnam (including Hoang Sa & Truong Sa)
   const map = L.map("vietnamMap", {
@@ -315,7 +322,8 @@
 
       const dateEl = document.createElement("div");
       dateEl.className = "story-item-date";
-      dateEl.textContent = `📅 Chụp ngày ${story.date}`;
+      const extraCount = Array.isArray(story.images) && story.images.length > 1 ? ` · ${story.images.length} ảnh` : "";
+      dateEl.textContent = `Chụp ngày ${story.date}${extraCount}`;
 
       body.append(meta, title, excerpt, dateEl);
       item.append(img, body);
@@ -355,20 +363,25 @@
     }).addTo(draftPinLayer);
 
     const label = placeLabel || provinceName || "Vị trí đã chọn";
-    marker
-      .bindPopup(
-        `<div style="font-family:Inter,sans-serif;font-size:13px;">
-          <strong>${label}</strong><br/>
-          <button type="button" id="popupPinBtn" style="margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#d97706;color:#fff;font-weight:600;cursor:pointer;">+ Ghim ảnh tại đây</button>
-        </div>`
-      )
-      .openPopup();
+    const popupEl = document.createElement("div");
+    popupEl.style.fontFamily = "Inter, sans-serif";
+    popupEl.style.fontSize = "13px";
 
-    setTimeout(() => {
-      document.getElementById("popupPinBtn")?.addEventListener("click", () => {
-        openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
-      });
-    }, 30);
+    const titleEl = document.createElement("strong");
+    titleEl.textContent = label;
+    const brEl = document.createElement("br");
+    const btnEl = document.createElement("button");
+    btnEl.type = "button";
+    btnEl.textContent = "+ Ghim ảnh tại đây";
+    btnEl.style.cssText =
+      "margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#d97706;color:#fff;font-weight:600;cursor:pointer;";
+    btnEl.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
+    });
+
+    popupEl.append(titleEl, brEl, btnEl);
+    marker.bindPopup(popupEl).openPopup();
   };
 
   const loadVietnamGeoJson = async () => {
@@ -513,7 +526,7 @@
   uploadClose?.addEventListener("click", closeUploadModal);
   uploadBackdrop?.addEventListener("click", closeUploadModal);
 
-  // Image Compression
+  // Image Compression (supports multiple images)
   const compressImageFile = (file) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -522,7 +535,7 @@
         const img = new Image();
         img.onerror = () => reject(new Error("File không phải định dạng ảnh hợp lệ."));
         img.onload = () => {
-          const maxWidth = 1000;
+          const maxWidth = 850;
           const scale = img.width > maxWidth ? maxWidth / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
@@ -533,9 +546,9 @@
             return;
           }
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          let dataUrl = canvas.toDataURL("image/webp", 0.78);
+          let dataUrl = canvas.toDataURL("image/webp", 0.72);
           if (!dataUrl.startsWith("data:image/webp")) {
-            dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            dataUrl = canvas.toDataURL("image/jpeg", 0.72);
           }
           resolve(dataUrl);
         };
@@ -544,47 +557,56 @@
       reader.readAsDataURL(file);
     });
 
+  const renderUploadPreviews = () => {
+    if (!imagePreviewGrid) return;
+    imagePreviewGrid.innerHTML = "";
+    imagePreviewGrid.hidden = uploadedImages.length === 0;
+    uploadedImages.forEach((src, index) => {
+      const item = document.createElement("div");
+      item.className = "preview-thumb-item";
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = `Ảnh ${index + 1}`;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "preview-remove-btn";
+      removeBtn.textContent = "✕";
+      removeBtn.title = "Bỏ ảnh này";
+      removeBtn.addEventListener("click", () => {
+        uploadedImages.splice(index, 1);
+        renderUploadPreviews();
+      });
+
+      item.append(img, removeBtn);
+      imagePreviewGrid.appendChild(item);
+    });
+  };
+
   const clearUploadedImage = () => {
-    uploadedImageDataUrl = "";
+    uploadedImages = [];
     imageCompressionPromise = null;
     if (storyImageFile) storyImageFile.value = "";
-    if (imagePreview) imagePreview.src = "";
-    if (imagePreviewWrap) imagePreviewWrap.hidden = true;
+    renderUploadPreviews();
   };
 
   storyImageFile?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      clearUploadedImage();
-      return;
-    }
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     try {
-      if (formStatus) formStatus.textContent = "Đang nén ảnh...";
-      imageCompressionPromise = compressImageFile(file);
-      const compressed = await imageCompressionPromise;
-      uploadedImageDataUrl = compressed;
-      if (imagePreview) imagePreview.src = compressed;
-      if (imagePreviewWrap) imagePreviewWrap.hidden = false;
-      if (formStatus) formStatus.textContent = "Ảnh đã sẵn sàng để ghim.";
+      if (formStatus) formStatus.textContent = `Đang nén ${files.length} ảnh...`;
+      imageCompressionPromise = Promise.all(files.slice(0, 10).map((f) => compressImageFile(f)));
+      const compressedList = await imageCompressionPromise;
+      uploadedImages = [...uploadedImages, ...compressedList].slice(0, 10);
+      renderUploadPreviews();
+      if (storyImageFile) storyImageFile.value = "";
+      if (formStatus) formStatus.textContent = `Đã sẵn sàng ${uploadedImages.length} ảnh.`;
     } catch (err) {
-      clearUploadedImage();
       if (formStatus) formStatus.textContent = err.message || "Không thể xử lý ảnh.";
     } finally {
       imageCompressionPromise = null;
     }
-  });
-
-  clearImageBtn?.addEventListener("click", () => {
-    clearUploadedImage();
-    if (storyDateInput && !storyDateInput.value) {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const dd = String(now.getDate()).padStart(2, "0");
-      storyDateInput.value = `${yyyy}-${mm}-${dd}`;
-    }
-
-    if (formStatus) formStatus.textContent = "";
   });
 
   storyForm?.addEventListener("submit", async (e) => {
@@ -607,14 +629,12 @@
       }
 
       const imageUrlValue = document.getElementById("storyImage")?.value.trim() || "";
-      if (storyImageFile?.files?.length && !uploadedImageDataUrl) {
-        throw new Error("Ảnh bạn chọn chưa xử lý xong hoặc không hợp lệ. Vui lòng chọn lại ảnh.");
-      }
-      if (!uploadedImageDataUrl && imageUrlValue && !/^https?:\/\//i.test(imageUrlValue)) {
+      if (imageUrlValue && !/^https?:\/\//i.test(imageUrlValue)) {
         throw new Error("Link ảnh phải bắt đầu bằng http:// hoặc https://");
       }
 
-      const imageInput = uploadedImageDataUrl || imageUrlValue;
+      const allImages = [...uploadedImages, ...(imageUrlValue ? [imageUrlValue] : [])];
+      const imageInput = allImages[0] || "";
       const center = provinceCenterMap.get(province);
       const lat = pendingCoords?.lat ?? center?.lat ?? null;
       const lng = pendingCoords?.lng ?? center?.lng ?? null;
@@ -630,6 +650,7 @@
           lat,
           lng,
           image: imageInput,
+          images: allImages,
           content
         })
       });
@@ -656,12 +677,81 @@
     }
   });
 
-  // Reader Modal Logic
+  // Reader Modal Logic & Multi-image Gallery
+  const renderGallerySlide = () => {
+    if (!currentGalleryImages.length) return;
+    const src = currentGalleryImages[currentGalleryIndex];
+    if (modalImage) {
+      modalImage.src = src;
+      modalImage.alt = currentModalStory?.title || "Ảnh chi tiết";
+    }
+    const multi = currentGalleryImages.length > 1;
+    if (modalPrevBtn) modalPrevBtn.hidden = !multi;
+    if (modalNextBtn) modalNextBtn.hidden = !multi;
+    if (modalGalleryCount) {
+      modalGalleryCount.hidden = !multi;
+      modalGalleryCount.textContent = `${currentGalleryIndex + 1} / ${currentGalleryImages.length}`;
+    }
+    if (modalThumbs) {
+      modalThumbs.hidden = !multi;
+      modalThumbs.innerHTML = "";
+      if (multi) {
+        currentGalleryImages.forEach((thumbSrc, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `modal-thumb-btn${idx === currentGalleryIndex ? " active" : ""}`;
+          const img = document.createElement("img");
+          img.src = thumbSrc;
+          img.alt = `Ảnh ${idx + 1}`;
+          btn.appendChild(img);
+          btn.addEventListener("click", () => {
+            currentGalleryIndex = idx;
+            renderGallerySlide();
+          });
+          modalThumbs.appendChild(btn);
+        });
+      }
+    }
+  };
+
+  modalPrevBtn?.addEventListener("click", () => {
+    if (!currentGalleryImages.length) return;
+    currentGalleryIndex = (currentGalleryIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
+    renderGallerySlide();
+  });
+
+  modalNextBtn?.addEventListener("click", () => {
+    if (!currentGalleryImages.length) return;
+    currentGalleryIndex = (currentGalleryIndex + 1) % currentGalleryImages.length;
+    renderGallerySlide();
+  });
+
+  modalImage?.addEventListener("click", () => {
+    if (!lightbox || !lightboxImg || !modalImage.src) return;
+    lightboxImg.src = modalImage.src;
+    lightbox.hidden = false;
+    lightbox.setAttribute("aria-hidden", "false");
+  });
+
+  const closeLightbox = () => {
+    if (!lightbox) return;
+    lightbox.hidden = true;
+    lightbox.setAttribute("aria-hidden", "true");
+  };
+
+  lightboxClose?.addEventListener("click", closeLightbox);
+  lightbox?.addEventListener("click", (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+
   const openReaderModal = (story) => {
     if (!modal) return;
     currentModalStory = story;
-    modalImage.src = story.image;
-    modalImage.alt = story.title;
+    currentGalleryImages =
+      Array.isArray(story.images) && story.images.length ? story.images : [story.image].filter(Boolean);
+    currentGalleryIndex = 0;
+    renderGallerySlide();
+
     const prov = resolveStoryProvince(story);
     const locDisplay = story.location && story.location !== prov ? `${story.location}, ${prov}` : prov || story.location || "Việt Nam";
     modalInfo.textContent = `${locDisplay} · Chụp ngày ${story.date}`;
@@ -673,6 +763,7 @@
 
   const closeReaderModal = () => {
     if (!modal) return;
+    closeLightbox();
     currentModalStory = null;
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
@@ -682,8 +773,20 @@
   modalBackdrop?.addEventListener("click", closeReaderModal);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (lightbox && !lightbox.hidden) {
+        closeLightbox();
+        return;
+      }
       if (modal && !modal.hidden) closeReaderModal();
       if (uploadModal && !uploadModal.hidden) closeUploadModal();
+    } else if (modal && !modal.hidden && currentGalleryImages.length > 1) {
+      if (e.key === "ArrowLeft") {
+        currentGalleryIndex = (currentGalleryIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
+        renderGallerySlide();
+      } else if (e.key === "ArrowRight") {
+        currentGalleryIndex = (currentGalleryIndex + 1) % currentGalleryImages.length;
+        renderGallerySlide();
+      }
     }
   });
 

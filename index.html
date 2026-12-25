@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=20261225-v15" />
+  <link rel="stylesheet" href="styles.css?v=20261225-v16" />
 </head>
 
 <body>
@@ -111,15 +111,12 @@
           </div>
 
           <div class="field">
-            <label for="storyImageFile">Hình ảnh (tải từ máy hoặc dán link)</label>
+            <label for="storyImageFile">Hình ảnh (có thể chọn nhiều ảnh cùng lúc hoặc dán link)</label>
             <div class="upload-box">
-              <input type="file" id="storyImageFile" accept="image/*" />
+              <input type="file" id="storyImageFile" accept="image/*" multiple />
               <span class="upload-hint">Tự nén nhẹ để lưu trực tiếp vào D1</span>
             </div>
-            <div id="imagePreviewWrap" class="image-preview-wrap" hidden>
-              <img id="imagePreview" class="image-preview" src="" alt="Xem trước ảnh" />
-              <button type="button" id="clearImageBtn" class="btn-xs">Bỏ ảnh đã chọn</button>
-            </div>
+            <div id="imagePreviewGrid" class="image-preview-grid" hidden></div>
             <input type="url" id="storyImage" placeholder="Hoặc dán link ảnh https://..." />
           </div>
 
@@ -142,7 +139,13 @@
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <article class="modal-dialog">
       <button id="modalClose" class="modal-close" aria-label="Đóng">✕</button>
-      <img id="modalImage" src="" alt="" class="modal-img" />
+      <div class="modal-gallery" id="modalGallery">
+        <img id="modalImage" src="" alt="" class="modal-img" title="Bấm để xem ảnh toàn màn hình" />
+        <button type="button" id="modalPrevBtn" class="gallery-nav gallery-prev" hidden aria-label="Ảnh trước">‹</button>
+        <button type="button" id="modalNextBtn" class="gallery-nav gallery-next" hidden aria-label="Ảnh sau">›</button>
+        <span id="modalGalleryCount" class="gallery-count" hidden></span>
+      </div>
+      <div id="modalThumbs" class="modal-thumbs" hidden></div>
       <div class="modal-body">
         <div class="modal-meta">
           <span id="modalInfo"></span>
@@ -157,8 +160,13 @@
     </article>
   </div>
 
+  <div id="lightbox" class="lightbox" hidden aria-hidden="true">
+    <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Đóng">✕</button>
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="script.js?v=20261225-v15"></script>
+  <script src="script.js?v=20261225-v16"></script>
 </body>
 
 </html>

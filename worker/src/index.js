@@ -415,12 +415,36 @@ export default {
       }
     }
 
+function isValidImageString(raw) {
+  return /^https?:\/\//i.test(raw) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(raw);
+}
+
+function normalizeStoryRow(row) {
+  if (!row) return row;
+  let parsedImages = [];
+  try {
+    const arr = JSON.parse(row.images || "[]");
+    if (Array.isArray(arr)) {
+      parsedImages = arr.filter((x) => typeof x === "string" && isValidImageString(x));
+    }
+  } catch {
+    parsedImages = [];
+  }
+  if (!parsedImages.length && row.image) {
+    parsedImages = [row.image];
+  }
+  return {
+    ...row,
+    images: parsedImages
+  };
+}
+
     if (url.pathname === "/api/stories" && request.method === "GET") {
       try {
         const { results } = await env.DB.prepare(
-          "SELECT id, title, category, location, province, lat, lng, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
+          "SELECT id, title, category, location, province, lat, lng, author, date, image, images, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
         ).all();
-        return jsonResponse({ stories: results });
+        return jsonResponse({ stories: results.map(normalizeStoryRow) });
       } catch (err) {
         return jsonResponse({ error: "Không thể tải danh sách câu chuyện" }, 500);
       }
@@ -439,22 +463,26 @@ export default {
         const lng = Number.isFinite(lngNum) && lngNum >= -180 && lngNum <= 180 ? lngNum : null;
         const author = String(body.author || "").trim().slice(0, 60);
         const content = String(body.content || "").trim().slice(0, 4000);
+        const rawImagesInput = Array.isArray(body.images) ? body.images : [];
         const rawImage = String(body.image || "").trim();
+        const candidateImages = [
+          ...rawImagesInput.map((x) => String(x || "").trim()).filter(Boolean),
+          ...(rawImage ? [rawImage] : [])
+        ];
+        const uniqueImages = [...new Set(candidateImages)].slice(0, 10);
 
-        if (!title || !content) {
-          return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề và nội dung." }, 400);
+        for (const img of uniqueImages) {
+          if (!isValidImageString(img)) {
+            return jsonResponse({ error: "Định dạng ảnh không hợp lệ (chỉ hỗ trợ link http/https hoặc ảnh tải lên)." }, 400);
+          }
+        }
+        const totalSize = uniqueImages.reduce((acc, s) => acc + s.length, 0);
+        if (totalSize > 900000) {
+          return jsonResponse({ error: "Tổng dung lượng các ảnh quá lớn. Vui lòng giảm số lượng ảnh." }, 413);
         }
 
-        const isHttpImage = /^https?:\/\//i.test(rawImage);
-        const isDataImage = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawImage);
-        if (rawImage && !isHttpImage && !isDataImage) {
-          return jsonResponse({ error: "Định dạng ảnh không hợp lệ (chỉ hỗ trợ link http/https hoặc ảnh tải lên)." }, 400);
-        }
-        if (isDataImage && rawImage.length > 700000) {
-          return jsonResponse({ error: "Ảnh quá lớn sau khi nén. Vui lòng chọn ảnh nhỏ hơn." }, 413);
-        }
-
-        const image = rawImage || `https://picsum.photos/seed/story-${Date.now()}/800/560`;
+        const image = uniqueImages[0] || `https://picsum.photos/seed/story-${Date.now()}/800/560`;
+        const imagesJson = JSON.stringify(uniqueImages.length ? uniqueImages : [image]);
         const rawDate = String(body.date || "").trim();
         let date = formatToday();
         const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -465,13 +493,17 @@ export default {
           date = rawDate;
         }
 
+        if (!title || !content) {
+          return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề và nội dung." }, 400);
+        }
+
         const result = await env.DB.prepare(
-          "INSERT INTO stories (title, category, location, province, lat, lng, author, date, image, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, title, category, location, province, lat, lng, author, date, image, content"
+          "INSERT INTO stories (title, category, location, province, lat, lng, author, date, image, images, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, title, category, location, province, lat, lng, author, date, image, images, content"
         )
-          .bind(title, category, location, province, lat, lng, author, date, image, content)
+          .bind(title, category, location, province, lat, lng, author, date, image, imagesJson, content)
           .first();
 
-        return jsonResponse({ story: result }, 201);
+        return jsonResponse({ story: normalizeStoryRow(result) }, 201);
       } catch (err) {
         return jsonResponse({ error: "Dữ liệu gửi lên không hợp lệ" }, 400);
       }

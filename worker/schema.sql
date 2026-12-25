@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS stories (
   author TEXT NOT NULL,
   date TEXT NOT NULL,
   image TEXT NOT NULL,
+  images TEXT NOT NULL DEFAULT '[]',
   content TEXT NOT NULL,
   created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
