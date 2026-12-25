@@ -6,7 +6,9 @@
   const themeToggle = document.getElementById("themeToggle");
   const themeIcon = themeToggle?.querySelector(".theme-icon");
   const mapStatsEl = document.getElementById("mapStats");
+  const searchBox = document.getElementById("searchBox");
   const searchInput = document.getElementById("searchInput");
+  const searchResults = document.getElementById("searchResults");
   const storiesList = document.getElementById("storiesList");
   const selectedProvinceTitle = document.getElementById("selectedProvinceTitle");
   const clearProvinceBtn = document.getElementById("clearProvinceBtn");
@@ -304,8 +306,13 @@
     renderStoriesList();
   };
 
-  const setPendingPin = (lat, lng, provinceName) => {
-    pendingCoords = { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), province: provinceName || "" };
+  const setPendingPin = (lat, lng, provinceName, placeLabel = "") => {
+    pendingCoords = {
+      lat: Number(lat.toFixed(4)),
+      lng: Number(lng.toFixed(4)),
+      province: provinceName || "",
+      placeLabel: placeLabel || ""
+    };
     draftPinLayer.clearLayers();
     const marker = L.circleMarker([pendingCoords.lat, pendingCoords.lng], {
       radius: 8,
@@ -315,7 +322,7 @@
       weight: 2
     }).addTo(draftPinLayer);
 
-    const label = provinceName ? `${provinceName}` : "Vị trí đã chọn";
+    const label = placeLabel || provinceName || "Vị trí đã chọn";
     marker
       .bindPopup(
         `<div style="font-family:Inter,sans-serif;font-size:13px;">
@@ -328,7 +335,7 @@
 
     setTimeout(() => {
       document.getElementById("popupPinBtn")?.addEventListener("click", () => {
-        openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
+        openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
       });
     }, 30);
   };
@@ -445,16 +452,19 @@
     }
   };
 
-  const openUploadModal = (provName = "", lat = null, lng = null) => {
+  const openUploadModal = (provName = "", lat = null, lng = null, placeLabel = "") => {
     if (!uploadModal) return;
     const chosenProv = provName || selectedProvince || storyProvince?.value || "Hà Nội";
     if (storyProvince && provinceCenterMap.has(chosenProv)) {
       storyProvince.value = chosenProv;
     }
+    if (storyLocation && placeLabel) {
+      storyLocation.value = placeLabel;
+    }
     const center = provinceCenterMap.get(storyProvince?.value || chosenProv);
     const finalLat = Number.isFinite(lat) ? lat : center?.lat ?? 21.0285;
     const finalLng = Number.isFinite(lng) ? lng : center?.lng ?? 105.8542;
-    pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv };
+    pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv, placeLabel };
     updateCoordLabel(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
 
     if (formStatus) formStatus.textContent = "";
@@ -692,9 +702,186 @@
     });
   });
 
+  let searchDebounce = null;
+  let remotePlaces = [];
+
+  const guessProvinceFromAddress = (displayName) => {
+    const norm = normalizeText(displayName);
+    for (const p of provincesMeta) {
+      if (norm.includes(normalizeText(p.name))) return p.name;
+      if (p.sapNhap) {
+        const parts = p.sapNhap.split(",").map((x) => normalizeText(x));
+        if (parts.some((part) => part && norm.includes(part))) return p.name;
+      }
+    }
+    return "";
+  };
+
+  const renderSearchDropdown = (isLoadingRemote = false) => {
+    if (!searchResults) return;
+    const q = searchQuery.trim();
+    if (!q) {
+      searchResults.hidden = true;
+      searchResults.innerHTML = "";
+      return;
+    }
+
+    const qNorm = normalizeText(q);
+    const matchedProvinces = provincesMeta
+      .filter((p) => normalizeText(`${p.name} ${p.sapNhap || ""}`).includes(qNorm))
+      .slice(0, 5);
+    const matchedStories = stories
+      .filter((s) => normalizeText(`${s.title} ${s.location} ${s.province}`).includes(qNorm))
+      .slice(0, 4);
+
+    searchResults.innerHTML = "";
+
+    if (matchedProvinces.length) {
+      const head = document.createElement("div");
+      head.className = "search-group-title";
+      head.textContent = "Tỉnh thành & Quần đảo";
+      searchResults.appendChild(head);
+
+      matchedProvinces.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "search-result-item";
+        btn.innerHTML = `<span class="search-result-name">📍 ${p.name}</span>${p.note ? `<span class="search-result-sub">${p.note}</span>` : ""}`;
+        btn.addEventListener("click", () => {
+          selectedProvince = p.name;
+          map.flyTo([p.lat, p.lng], p.type === "archipelago" ? 8 : 9, { duration: 0.7 });
+          setPendingPin(p.lat, p.lng, p.name);
+          refreshAll();
+          searchResults.hidden = true;
+        });
+        searchResults.appendChild(btn);
+      });
+    }
+
+    if (remotePlaces.length || isLoadingRemote) {
+      const head = document.createElement("div");
+      head.className = "search-group-title";
+      head.textContent = isLoadingRemote ? "Đang tìm địa điểm trên bản đồ..." : "Địa điểm trên bản đồ";
+      searchResults.appendChild(head);
+
+      remotePlaces.forEach((place) => {
+        const shortName = place.display_name.split(",")[0];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "search-result-item";
+        const nameEl = document.createElement("span");
+        nameEl.className = "search-result-name";
+        nameEl.textContent = `🔎 ${shortName}`;
+        const subEl = document.createElement("span");
+        subEl.className = "search-result-sub";
+        subEl.textContent = place.display_name;
+        btn.append(nameEl, subEl);
+        btn.addEventListener("click", () => {
+          const lat = Number(place.lat);
+          const lng = Number(place.lon);
+          const guessedProv = guessProvinceFromAddress(place.display_name);
+          if (guessedProv) selectedProvince = guessedProv;
+          map.flyTo([lat, lng], 13, { duration: 0.8 });
+          setPendingPin(lat, lng, guessedProv, shortName);
+          refreshAll();
+          searchResults.hidden = true;
+        });
+        searchResults.appendChild(btn);
+      });
+    }
+
+    if (matchedStories.length) {
+      const head = document.createElement("div");
+      head.className = "search-group-title";
+      head.textContent = "Ảnh & câu chuyện đã ghim";
+      searchResults.appendChild(head);
+
+      matchedStories.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "search-result-item";
+        const nameEl = document.createElement("span");
+        nameEl.className = "search-result-name";
+        nameEl.textContent = `🖼️ ${s.title}`;
+        const subEl = document.createElement("span");
+        subEl.className = "search-result-sub";
+        subEl.textContent = `${resolveStoryProvince(s) || s.location} · ${s.author}`;
+        btn.append(nameEl, subEl);
+        btn.addEventListener("click", () => {
+          const coords = resolveStoryCoords(s);
+          if (coords) map.flyTo(coords, 11, { duration: 0.7 });
+          openReaderModal(s);
+          searchResults.hidden = true;
+        });
+        searchResults.appendChild(btn);
+      });
+    }
+
+    if (!searchResults.children.length) {
+      const empty = document.createElement("div");
+      empty.className = "search-empty";
+      empty.textContent = "Không tìm thấy địa điểm hoặc bài viết phù hợp.";
+      searchResults.appendChild(empty);
+    }
+
+    searchResults.hidden = false;
+  };
+
+  const fetchNominatimPlaces = async (query) => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&accept-language=vi&limit=5&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (searchQuery.trim() === query) {
+        remotePlaces = Array.isArray(data) ? data : [];
+        renderSearchDropdown(false);
+      }
+    } catch {
+      renderSearchDropdown(false);
+    }
+  };
+
   searchInput?.addEventListener("input", (e) => {
     searchQuery = e.target.value || "";
     renderStoriesList();
+
+    const trimmed = searchQuery.trim();
+    clearTimeout(searchDebounce);
+    if (!trimmed) {
+      remotePlaces = [];
+      renderSearchDropdown(false);
+      return;
+    }
+
+    if (trimmed.length >= 2) {
+      renderSearchDropdown(true);
+      searchDebounce = setTimeout(() => fetchNominatimPlaces(trimmed), 380);
+    } else {
+      remotePlaces = [];
+      renderSearchDropdown(false);
+    }
+  });
+
+  searchInput?.addEventListener("focus", () => {
+    if (searchQuery.trim()) renderSearchDropdown(false);
+  });
+
+  searchInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const trimmed = searchQuery.trim();
+      if (trimmed.length >= 2) {
+        clearTimeout(searchDebounce);
+        fetchNominatimPlaces(trimmed);
+      }
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (searchBox && !searchBox.contains(e.target) && searchResults) {
+      searchResults.hidden = true;
+    }
   });
 
   const fetchStories = async () => {
