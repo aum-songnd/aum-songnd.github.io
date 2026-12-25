@@ -27,7 +27,6 @@
   const storyProvince = document.getElementById("storyProvince");
   const storyLocation = document.getElementById("storyLocation");
   const storyDateInput = document.getElementById("storyDate");
-  const coordDisplay = document.getElementById("coordDisplay");
   const storyImageFile = document.getElementById("storyImageFile");
   const imagePreviewWrap = document.getElementById("imagePreviewWrap");
   const imagePreview = document.getElementById("imagePreview");
@@ -173,13 +172,17 @@
 
   const renderMarkers = () => {
     markersLayer.clearLayers();
-    stories.forEach((story, idx) => {
+    const seen = new Map();
+    stories.forEach((story) => {
       const coords = resolveStoryCoords(story);
       if (!coords) return;
 
-      // Slight deterministic offset if multiple stories share exact centroid
-      const jitterLat = coords[0] + ((idx % 5) - 2) * 0.012;
-      const jitterLng = coords[1] + (((idx * 3) % 5) - 2) * 0.012;
+      const key = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
+      const dupCount = seen.get(key) || 0;
+      seen.set(key, dupCount + 1);
+
+      const lat = dupCount === 0 ? coords[0] : coords[0] + ((dupCount % 4) - 1.5) * 0.004;
+      const lng = dupCount === 0 ? coords[1] : coords[1] + (((dupCount * 2) % 4) - 1.5) * 0.004;
 
       const icon = L.divIcon({
         className: "",
@@ -188,7 +191,7 @@
         html: `<div class="photo-pin"><img src="${story.image}" alt="" /></div>`
       });
 
-      const marker = L.marker([jitterLat, jitterLng], { icon });
+      const marker = L.marker([lat, lng], { icon });
       marker.bindTooltip(`${story.title} (${resolveStoryProvince(story) || story.location})`, { direction: "top", offset: [0, -18] });
       marker.on("click", () => openReaderModal(story));
       marker.addTo(markersLayer);
@@ -303,7 +306,6 @@
       .bindPopup(
         `<div style="font-family:Inter,sans-serif;font-size:13px;">
           <strong>${label}</strong><br/>
-          <span style="color:#64748b">${pendingCoords.lat}, ${pendingCoords.lng}</span><br/>
           <button type="button" id="popupPinBtn" style="margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#d97706;color:#fff;font-weight:600;cursor:pointer;">+ Ghim ảnh tại đây</button>
         </div>`
       )
@@ -396,18 +398,9 @@
   });
 
   // Upload Modal Logic
-  const updateCoordLabel = (prov, lat, lng) => {
-    if (!coordDisplay) return;
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      coordDisplay.textContent = `Tọa độ ghim: ${prov ? prov + " · " : ""}${lat}, ${lng}`;
-    } else {
-      coordDisplay.textContent = "Tọa độ ghim: tự động theo tâm tỉnh thành";
-    }
-  };
-
   const openUploadModal = (provName = "", lat = null, lng = null, placeLabel = "") => {
     if (!uploadModal) return;
-    const chosenProv = provName || selectedProvince || storyProvince?.value || "Hà Nội";
+    const chosenProv = provName || pendingCoords?.province || selectedProvince || storyProvince?.value || "Hà Nội";
     if (storyProvince && provinceCenterMap.has(chosenProv)) {
       storyProvince.value = chosenProv;
     }
@@ -415,10 +408,9 @@
       storyLocation.value = placeLabel;
     }
     const center = provinceCenterMap.get(storyProvince?.value || chosenProv);
-    const finalLat = Number.isFinite(lat) ? lat : center?.lat ?? 21.0285;
-    const finalLng = Number.isFinite(lng) ? lng : center?.lng ?? 105.8542;
+    const finalLat = Number.isFinite(lat) ? lat : pendingCoords?.lat ?? center?.lat ?? 21.0285;
+    const finalLng = Number.isFinite(lng) ? lng : pendingCoords?.lng ?? center?.lng ?? 105.8542;
     pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv, placeLabel };
-    updateCoordLabel(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
 
     if (storyDateInput && !storyDateInput.value) {
       const now = new Date();
@@ -444,14 +436,19 @@
     const center = provinceCenterMap.get(prov);
     if (center) {
       pendingCoords = { lat: center.lat, lng: center.lng, province: prov };
-      updateCoordLabel(prov, center.lat, center.lng);
     }
   });
 
-  openUploadBtn?.addEventListener("click", () => openUploadModal());
+  openUploadBtn?.addEventListener("click", () => {
+    if (pendingCoords) {
+      openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
+    } else {
+      openUploadModal(selectedProvince);
+    }
+  });
   pinHereBtn?.addEventListener("click", () => {
-    if (pendingCoords && (!selectedProvince || pendingCoords.province === selectedProvince)) {
-      openUploadModal(pendingCoords.province || selectedProvince, pendingCoords.lat, pendingCoords.lng);
+    if (pendingCoords) {
+      openUploadModal(pendingCoords.province || selectedProvince, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
     } else {
       openUploadModal(selectedProvince);
     }
