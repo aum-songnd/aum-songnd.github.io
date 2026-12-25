@@ -59,6 +59,7 @@
   let provinceCenterMap = new Map();
   let selectedProvince = "";
   let searchQuery = "";
+  let sidebarQuery = "";
   let pendingCoords = null; // { lat, lng, province }
   let uploadedImages = [];
   let imageCompressionPromise = null;
@@ -281,7 +282,7 @@
     if (selectedProvince) {
       list = list.filter((s) => resolveStoryProvince(s) === selectedProvince);
     }
-    const q = normalizeText(searchQuery);
+    const q = normalizeText(sidebarQuery);
     if (q) {
       list = list.filter((s) =>
         normalizeText([s.title, s.province, s.location, s.author, s.content, s.category].join(" ")).includes(q)
@@ -443,6 +444,7 @@
           layer.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
             selectedProvince = name;
+            sidebarQuery = "";
             setPendingPin(e.latlng.lat, e.latlng.lng, name);
             refreshAll();
           });
@@ -458,12 +460,14 @@
   map.on("click", (e) => {
     const prov = findProvinceByLatLng(e.latlng.lat, e.latlng.lng) || selectedProvince || "";
     if (prov) selectedProvince = prov;
+    sidebarQuery = "";
     setPendingPin(e.latlng.lat, e.latlng.lng, prov);
     refreshAll();
   });
 
   clearProvinceBtn?.addEventListener("click", () => {
     selectedProvince = "";
+    sidebarQuery = "";
     refreshAll();
   });
 
@@ -961,6 +965,7 @@
         btn.innerHTML = `<span class="search-result-name">📍 ${p.name}</span>${p.note ? `<span class="search-result-sub">${p.note}</span>` : ""}`;
         btn.addEventListener("click", () => {
           selectedProvince = p.name;
+          sidebarQuery = "";
           map.flyTo([p.lat, p.lng], p.type === "archipelago" ? 8 : 9, { duration: 0.7 });
           setPendingPin(p.lat, p.lng, p.name);
           refreshAll();
@@ -992,6 +997,7 @@
             findProvinceByLatLng(place.lat, place.lng) ||
             guessProvinceFromAddress(`${place.name} ${place.display}`);
           if (guessedProv) selectedProvince = guessedProv;
+          sidebarQuery = "";
           map.flyTo([place.lat, place.lng], 13, { duration: 0.8 });
           setPendingPin(place.lat, place.lng, guessedProv, place.name);
           refreshAll();
@@ -1149,6 +1155,7 @@
 
   searchInput?.addEventListener("input", (e) => {
     searchQuery = e.target.value || "";
+    sidebarQuery = searchQuery;
     renderStoriesList();
 
     const trimmed = searchQuery.trim();
