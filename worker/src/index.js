@@ -24,6 +24,343 @@ function formatToday() {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeImageUrl(value) {
+  const raw = String(value || "").trim();
+  if (/^https?:\/\//i.test(raw) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(raw)) {
+    return raw;
+  }
+  return "https://picsum.photos/seed/fallback/160/112";
+}
+
+function renderDashboardHtml(stories, dbError = "") {
+  const rows = stories
+    .map((story) => {
+      const snippet = String(story.content || "").trim().slice(0, 90);
+      const ellipsis = String(story.content || "").trim().length > 90 ? "..." : "";
+      return `
+        <tr>
+          <td class="mono">#${escapeHtml(story.id)}</td>
+          <td><img class="thumb" src="${escapeHtml(safeImageUrl(story.image))}" alt="${escapeHtml(story.title)}" loading="lazy" /></td>
+          <td>
+            <div class="story-title">${escapeHtml(story.title)}</div>
+            <div class="story-snippet">${escapeHtml(snippet + ellipsis)}</div>
+          </td>
+          <td><span class="badge">${escapeHtml(story.category)}</span></td>
+          <td>${escapeHtml(story.author)}</td>
+          <td>${escapeHtml(story.location)}</td>
+          <td class="mono">${escapeHtml(story.date)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kể Bằng Ảnh — Backend Dashboard (Cloudflare D1)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --border: #253052;
+      --text: #e8ecf7;
+      --muted: #98a4c7;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .status-pill.error {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .card-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .card-value.mono {
+      font-size: 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      margin-bottom: 24px;
+    }
+    .table-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    .thumb {
+      width: 72px;
+      height: 50px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #1e293b;
+      display: block;
+    }
+    .story-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .story-snippet {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      white-space: nowrap;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .api-box pre {
+      margin: 12px 0 0;
+      padding: 14px;
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 260px;
+    }
+    .empty {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>Kể Bằng Ảnh — Backend Dashboard</h1>
+        <div class="subtitle">Cloudflare Workers + D1 SQLite (Free Tier)</div>
+      </div>
+      <div class="actions">
+        <span class="status-pill ${dbError ? "error" : ""}">
+          <span class="dot"></span>
+          ${dbError ? "Lỗi kết nối D1" : "D1 Đã kết nối"}
+        </span>
+        <a class="btn" href="/api/stories" target="_blank" rel="noopener">Xem JSON (/api/stories)</a>
+        <a class="btn btn-primary" href="https://aum-songnd.github.io/fl-me/" target="_blank" rel="noopener">Mở trang GitHub Pages</a>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <div class="card-label">Tổng số câu chuyện</div>
+        <div class="card-value">${stories.length}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Database</div>
+        <div class="card-value mono">fl-me-db (Cloudflare D1)</div>
+      </div>
+      <div class="card">
+        <div class="card-label">API Endpoints</div>
+        <div class="card-value mono">GET / POST /api/stories</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-head">
+        <h2>Dữ liệu trong bảng stories</h2>
+        <button class="btn" onclick="location.reload()">Làm mới</button>
+      </div>
+      ${
+        dbError
+          ? `<div class="empty">${escapeHtml(dbError)}</div>`
+          : stories.length === 0
+            ? `<div class="empty">Chưa có câu chuyện nào trong D1.</div>`
+            : `<table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Ảnh</th>
+                    <th>Câu chuyện</th>
+                    <th>Chủ đề</th>
+                    <th>Tác giả</th>
+                    <th>Địa điểm</th>
+                    <th>Ngày</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>`
+      }
+    </div>
+
+    <div class="card api-box">
+      <div class="actions" style="justify-content: space-between;">
+        <div>
+          <strong>Kiểm tra nhanh API</strong>
+          <div class="subtitle">Gọi trực tiếp <code>GET /api/stories</code> từ Worker</div>
+        </div>
+        <button class="btn" id="testApiBtn">Test GET /api/stories</button>
+      </div>
+      <pre id="apiOutput">Bấm "Test GET /api/stories" để xem phản hồi JSON thực tế...</pre>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("testApiBtn").addEventListener("click", async () => {
+      const out = document.getElementById("apiOutput");
+      out.textContent = "Đang tải...";
+      try {
+        const res = await fetch("/api/stories");
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = "Lỗi: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -31,6 +368,27 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    if ((url.pathname === "/" || url.pathname === "") && request.method === "GET") {
+      try {
+        const { results } = await env.DB.prepare(
+          "SELECT id, title, category, location, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
+        ).all();
+        return new Response(renderDashboardHtml(results), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8"
+          }
+        });
+      } catch (err) {
+        return new Response(renderDashboardHtml([], "Không thể đọc dữ liệu từ D1."), {
+          status: 500,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8"
+          }
+        });
+      }
+    }
 
     if (url.pathname === "/api/stories" && request.method === "GET") {
       try {
