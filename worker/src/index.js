@@ -56,7 +56,7 @@ function renderDashboardHtml(stories, dbError = "") {
           </td>
           <td><span class="badge">${escapeHtml(story.category)}</span></td>
           <td>${escapeHtml(story.author)}</td>
-          <td>${escapeHtml(story.location)}</td>
+          <td>${escapeHtml(story.province || story.location)}</td>
           <td class="mono">${escapeHtml(story.date)}</td>
           <td><button class="btn btn-danger" onclick="deleteStory(${Number(story.id)})">Xóa</button></td>
         </tr>
@@ -397,7 +397,7 @@ export default {
     if ((url.pathname === "/" || url.pathname === "") && request.method === "GET") {
       try {
         const { results } = await env.DB.prepare(
-          "SELECT id, title, category, location, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
+          "SELECT id, title, category, location, province, lat, lng, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
         ).all();
         return new Response(renderDashboardHtml(results), {
           status: 200,
@@ -418,7 +418,7 @@ export default {
     if (url.pathname === "/api/stories" && request.method === "GET") {
       try {
         const { results } = await env.DB.prepare(
-          "SELECT id, title, category, location, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
+          "SELECT id, title, category, location, province, lat, lng, author, date, image, content FROM stories ORDER BY created_at DESC, id DESC LIMIT 100"
         ).all();
         return jsonResponse({ stories: results });
       } catch (err) {
@@ -431,7 +431,12 @@ export default {
         const body = await request.json();
         const title = String(body.title || "").trim().slice(0, 140);
         const category = ALLOWED_CATEGORIES.has(body.category) ? body.category : "Đời thường";
-        const location = String(body.location || "Việt Nam").trim().slice(0, 80) || "Việt Nam";
+        const province = String(body.province || "").trim().slice(0, 80);
+        const location = String(body.location || province || "Việt Nam").trim().slice(0, 80) || "Việt Nam";
+        const latNum = Number(body.lat);
+        const lngNum = Number(body.lng);
+        const lat = Number.isFinite(latNum) && latNum >= -90 && latNum <= 90 ? latNum : null;
+        const lng = Number.isFinite(lngNum) && lngNum >= -180 && lngNum <= 180 ? lngNum : null;
         const author = String(body.author || "").trim().slice(0, 60);
         const content = String(body.content || "").trim().slice(0, 4000);
         const rawImage = String(body.image || "").trim();
@@ -453,9 +458,9 @@ export default {
         const date = formatToday();
 
         const result = await env.DB.prepare(
-          "INSERT INTO stories (title, category, location, author, date, image, content) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, title, category, location, author, date, image, content"
+          "INSERT INTO stories (title, category, location, province, lat, lng, author, date, image, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, title, category, location, province, lat, lng, author, date, image, content"
         )
-          .bind(title, category, location, author, date, image, content)
+          .bind(title, category, location, province, lat, lng, author, date, image, content)
           .first();
 
         return jsonResponse({ story: result }, 201);

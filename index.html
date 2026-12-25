@@ -3,150 +3,112 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Nơi chia sẻ hình ảnh và những câu chuyện đáng nhớ đằng sau từng khung hình." />
-  <title>Kể Bằng Ảnh — Chia sẻ hình ảnh &amp; câu chuyện</title>
+  <meta name="description" content="Bản đồ Việt Nam lưu giữ hình ảnh và câu chuyện tại từng tỉnh thành, quần đảo Hoàng Sa và Trường Sa." />
+  <title>Bản Đồ Ký Ức Việt Nam — Lưu giữ ảnh theo tỉnh thành &amp; quần đảo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261225" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css?v=20261225-map" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a href="#" class="logo">
-        <span class="logo-mark">📷</span>
-        <span>Kể Bằng Ảnh</span>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="#" class="logo" id="resetViewBtn">
+        <span class="logo-mark">🗺️</span>
+        <div>
+          <span class="logo-title">Bản Đồ Ký Ức Việt Nam</span>
+          <span class="logo-sub" id="mapStats">Đang tải dữ liệu...</span>
+        </div>
       </a>
+    </div>
 
-      <nav class="nav-links" id="navLinks">
-        <a href="#stories">Câu chuyện</a>
-        <a href="#philosophy">Góc nhìn</a>
-        <a href="#share" class="btn btn-sm btn-primary">Chia sẻ ngay</a>
-      </nav>
+    <div class="topbar-center">
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="Tìm tỉnh thành, quần đảo, tiêu đề, tác giả..."
+        aria-label="Tìm kiếm ảnh và câu chuyện"
+      />
+    </div>
 
-      <div class="nav-actions">
-        <button id="themeToggle" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện">
-          <span class="theme-icon">🌙</span>
-        </button>
-        <button id="menuToggle" class="icon-btn mobile-only" aria-label="Mở menu">
-          ☰
-        </button>
-      </div>
+    <div class="topbar-right">
+      <button id="openUploadBtn" class="btn btn-primary">+ Ghim ảnh mới</button>
+      <button id="themeToggle" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện">
+        <span class="theme-icon">🌙</span>
+      </button>
     </div>
   </header>
 
-  <main>
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-content">
-          <div class="badge">✨ Nhật ký hình ảnh &amp; cảm xúc</div>
-          <h1>Mỗi bức ảnh là một <span class="serif-italic">câu chuyện</span> đáng nhớ.</h1>
-          <p class="hero-desc">
-            Không gian lưu giữ những khoảnh khắc đời thường, những chuyến đi xa và dòng cảm xúc chân thật đằng sau từng khung hình.
-          </p>
-          <div class="hero-cta">
-            <a href="#stories" class="btn btn-primary">Đọc câu chuyện</a>
-            <a href="#share" class="btn btn-outline">Viết câu chuyện mới</a>
-          </div>
-          <div class="hero-stats">
-            <div class="stat">
-              <strong id="storyCount">6</strong>
-              <span>Câu chuyện đã đăng</span>
-            </div>
-            <div class="stat">
-              <strong>4</strong>
-              <span>Chủ đề cảm hứng</span>
-            </div>
-            <div class="stat">
-              <strong>100%</strong>
-              <span>Khoảnh khắc thật</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-showcase">
-          <figure class="featured-frame">
-            <img src="https://picsum.photos/seed/goldenhour-street/900/700" alt="Ánh nắng chiều trên con phố nhỏ" loading="eager" />
-            <figcaption>
-              <span class="caption-tag">Câu chuyện nổi bật</span>
-              <strong>Buổi chiều nắng nghiêng qua góc phố cũ</strong>
-              <span class="caption-meta">Hà Nội · 5 phút đọc</span>
-            </figcaption>
-          </figure>
-        </div>
+  <main class="workspace">
+    <section class="map-pane" aria-label="Bản đồ Việt Nam">
+      <div id="vietnamMap" class="map-canvas"></div>
+      <div class="map-legend">
+        <span class="legend-item"><i class="dot dot-active"></i> Đã có ảnh</span>
+        <span class="legend-item"><i class="dot dot-empty"></i> Chưa có ảnh</span>
+        <span class="legend-tip">Bấm vào tỉnh thành hoặc quần đảo bất kỳ để ghim ảnh</span>
+      </div>
+      <div class="map-quick-jump">
+        <button type="button" class="jump-btn" id="jumpAllBtn">Toàn cảnh VN</button>
+        <button type="button" class="jump-btn" id="jumpHoangSaBtn">Hoàng Sa</button>
+        <button type="button" class="jump-btn" id="jumpTruongSaBtn">Trường Sa</button>
       </div>
     </section>
 
-    <!-- Stories Gallery -->
-    <section id="stories" class="section section-alt">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-tag">Thư viện khoảnh khắc</span>
-          <h2>Những câu chuyện qua ống kính</h2>
-          <p>Chọn một bức ảnh bất kỳ để đọc trọn vẹn câu chuyện phía sau nó.</p>
+    <aside class="sidebar" aria-label="Danh sách ảnh và câu chuyện">
+      <div class="sidebar-header">
+        <div class="selected-region">
+          <div>
+            <span class="region-label">Khu vực đang xem</span>
+            <h2 id="selectedProvinceTitle">Toàn quốc (63 tỉnh &amp; 2 quần đảo)</h2>
+          </div>
+          <div class="region-actions">
+            <button type="button" id="clearProvinceBtn" class="btn-xs" hidden>Xem tất cả</button>
+            <button type="button" id="pinHereBtn" class="btn-xs btn-xs-primary">+ Ghim tại đây</button>
+          </div>
         </div>
 
-        <div class="filter-bar" role="tablist" aria-label="Lọc câu chuyện theo chủ đề">
+        <div class="filter-bar" role="tablist" aria-label="Lọc theo chủ đề">
           <button class="filter-btn active" data-filter="all">Tất cả</button>
           <button class="filter-btn" data-filter="Đời thường">Đời thường</button>
           <button class="filter-btn" data-filter="Hành trình">Hành trình</button>
           <button class="filter-btn" data-filter="Con người">Con người</button>
           <button class="filter-btn" data-filter="Thiên nhiên">Thiên nhiên</button>
         </div>
-
-        <div class="search-wrap">
-          <input type="search" id="searchInput" class="search-input" placeholder="Tìm theo tiêu đề, tác giả, địa điểm hoặc nội dung..." aria-label="Tìm kiếm câu chuyện" />
-        </div>
-
-        <div class="stories-grid" id="storiesGrid"></div>
       </div>
-    </section>
 
-    <!-- Philosophy Section -->
-    <section id="philosophy" class="section">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-tag">Tại sao là ảnh và chữ?</span>
-          <h2>Lưu giữ ký ức theo cách chậm rãi hơn</h2>
-        </div>
+      <div id="storiesList" class="stories-list"></div>
+    </aside>
+  </main>
 
-        <div class="grid-3">
-          <article class="card">
-            <div class="card-icon">🎞️</div>
-            <h3>Một khung hình, nhiều tầng ý nghĩa</h3>
-            <p>Bức ảnh giữ lại ánh sáng và dáng hình, còn câu chữ giữ lại âm thanh, mùi hương và cảm xúc của khoảnh khắc ấy.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon">✍️</div>
-            <h3>Kể chuyện tự nhiên, không phô trương</h3>
-            <p>Không cần máy ảnh đắt tiền hay câu từ hoa mỹ — chỉ cần một góc nhìn chân thật về điều khiến bạn rung động.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon">🌿</div>
-            <h3>Nhẹ nhàng &amp; tập trung vào nội dung</h3>
-            <p>Giao diện tối giản giúp người xem toàn tâm đắm mình vào từng bức ảnh và từng dòng hồi ức.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Share New Story Section -->
-    <section id="share" class="section section-alt">
-      <div class="container share-wrap">
-        <div class="section-head">
-          <span class="section-tag">Đóng góp khoảnh khắc</span>
-          <h2>Chia sẻ câu chuyện của bạn</h2>
-          <p>Thêm một bức ảnh kèm câu chuyện ngắn — bài viết sẽ hiển thị ngay trong thư viện bên trên.</p>
-        </div>
+  <!-- Upload / Pin Story Modal -->
+  <div id="uploadModal" class="modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-backdrop" id="uploadBackdrop"></div>
+    <div class="modal-dialog modal-form-dialog">
+      <button id="uploadClose" class="modal-close" aria-label="Đóng">✕</button>
+      <div class="modal-body">
+        <h2 id="uploadModalTitle">Ghim ảnh &amp; câu chuyện lên bản đồ</h2>
+        <p class="modal-sub">Chọn tỉnh thành / quần đảo hoặc bấm trực tiếp lên bản đồ để lấy tọa độ.</p>
 
         <form id="storyForm" class="story-form">
           <div class="form-row">
             <div class="field">
-              <label for="storyTitle">Tiêu đề câu chuyện</label>
-              <input type="text" id="storyTitle" placeholder="Ví dụ: Cơn mưa rào đầu hạ..." required />
+              <label for="storyProvince">Tỉnh thành / Quần đảo</label>
+              <select id="storyProvince" required></select>
+            </div>
+            <div class="field">
+              <label for="storyLocation">Địa điểm cụ thể (tùy chọn)</label>
+              <input type="text" id="storyLocation" placeholder="VD: Hồ Gươm, Đảo Sinh Tồn..." />
+            </div>
+          </div>
+
+          <div class="coord-pill" id="coordDisplay">Tọa độ ghim: chưa chọn</div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="storyTitle">Tiêu đề</label>
+              <input type="text" id="storyTitle" placeholder="Ví dụ: Bình minh trên đảo..." required />
             </div>
             <div class="field">
               <label for="storyCategory">Chủ đề</label>
@@ -159,41 +121,35 @@
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="field">
-              <label for="storyAuthor">Tác giả / Bút danh</label>
-              <input type="text" id="storyAuthor" placeholder="Tên của bạn" required />
-            </div>
-            <div class="field">
-              <label for="storyLocation">Địa điểm</label>
-              <input type="text" id="storyLocation" placeholder="Ví dụ: Đà Lạt" />
-            </div>
+          <div class="field">
+            <label for="storyAuthor">Tác giả / Bút danh</label>
+            <input type="text" id="storyAuthor" placeholder="Tên của bạn" required />
           </div>
 
           <div class="field">
-            <label for="storyImageFile">Hình ảnh (tải ảnh từ máy hoặc dán link)</label>
+            <label for="storyImageFile">Hình ảnh (tải từ máy hoặc dán link)</label>
             <div class="upload-box">
               <input type="file" id="storyImageFile" accept="image/*" />
-              <span class="upload-hint">Tự động nén nhẹ để lưu trực tiếp vào D1</span>
+              <span class="upload-hint">Tự nén nhẹ để lưu trực tiếp vào D1</span>
             </div>
             <div id="imagePreviewWrap" class="image-preview-wrap" hidden>
               <img id="imagePreview" class="image-preview" src="" alt="Xem trước ảnh" />
-              <button type="button" id="clearImageBtn" class="btn-ghost-sm">Bỏ ảnh đã chọn</button>
+              <button type="button" id="clearImageBtn" class="btn-xs">Bỏ ảnh đã chọn</button>
             </div>
-            <input type="url" id="storyImage" placeholder="Hoặc dán link ảnh https://... (để trống sẽ tự chọn ảnh minh họa)" />
+            <input type="url" id="storyImage" placeholder="Hoặc dán link ảnh https://..." />
           </div>
 
           <div class="field">
             <label for="storyContent">Câu chuyện đằng sau bức ảnh</label>
-            <textarea id="storyContent" rows="4" placeholder="Kể lại khoảnh khắc đáng nhớ của bạn..." required></textarea>
+            <textarea id="storyContent" rows="3" placeholder="Kể lại khoảnh khắc đáng nhớ tại nơi này..." required></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary">Đăng câu chuyện</button>
+          <button type="submit" class="btn btn-primary btn-full">Lưu &amp; ghim lên bản đồ</button>
           <p id="formStatus" class="form-status" aria-live="polite"></p>
         </form>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <!-- Story Reader Modal -->
   <div id="storyModal" class="modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -216,13 +172,7 @@
     </article>
   </div>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <p>© <span id="year"></span> Kể Bằng Ảnh. Lưu giữ khoảnh khắc trên GitHub Pages.</p>
-      <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Lên đầu trang ↑</a>
-    </div>
-  </footer>
-
-  <script src="script.js?v=20261225"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="script.js?v=20261225-map"></script>
 </body>
 </html>

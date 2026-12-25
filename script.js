@@ -1,90 +1,40 @@
 (() => {
-  // Dán URL Cloudflare Worker sau khi deploy (ví dụ: "https://fl-me-api.ten-cua-ban.workers.dev")
-  // Để trống "" nếu muốn chạy tạm bằng dữ liệu mẫu + localStorage.
   const API_URL = "https://fl-me-api.nsong568.workers.dev";
+  const STORAGE_KEY = "ke_bang_anh_vn_map_v1";
 
-  const DEFAULT_STORIES = [
-    {
-      id: "1",
-      title: "Chuyến tàu sớm qua đèo Hải Vân",
-      category: "Hành trình",
-      location: "Huế – Đà Nẵng",
-      author: "Minh Anh",
-      date: "12/12/2026",
-      image: "https://picsum.photos/seed/train-coast/800/560",
-      content:
-        "5 giờ sáng, toa tàu còn ngái ngủ bỗng bừng tỉnh khi ánh nắng đầu tiên chạm vào mặt biển. Qua ô cửa kính mở hé, gió biển mang theo vị mặn và tiếng sóng vỗ rì rào dưới chân núi.\n\nKhoảnh khắc đoàn tàu uốn lượn quanh triền đèo khiến ai cũng lặng im ngắm nhìn, quên cả việc giơ điện thoại lên chụp vội."
-    },
-    {
-      id: "2",
-      title: "Góc cà phê quen sau cơn mưa rào",
-      category: "Đời thường",
-      location: "Hà Nội",
-      author: "Hoàng Nam",
-      date: "08/12/2026",
-      image: "https://picsum.photos/seed/rainy-cafe/800/560",
-      content:
-        "Cơn mưa bất chợt làm cả con phố chậm lại. Ngồi bên hiên quán nhỏ, nghe tiếng nước rơi trên mái tôn và mùi đất ẩm quyện với hương cà phê rang.\n\nĐôi khi một buổi chiều bị kẹt mưa lại là món quà để mình có cớ nghỉ ngơi và đọc nốt vài chương sách còn dang dở."
-    },
-    {
-      id: "3",
-      title: "Nụ cười ở phiên chợ vùng cao",
-      category: "Con người",
-      location: "Hà Giang",
-      author: "Thu Hà",
-      date: "02/12/2026",
-      image: "https://picsum.photos/seed/mountain-market/800/560",
-      content:
-        "Sương sớm vẫn còn giăng kín lối đi nhưng phiên chợ đã rộn ràng tiếng nói cười. Những gùi rau tươi, sắc áo thổ cẩm rực rỡ làm ấm cả một góc núi.\n\nBà cụ bán mật ong dúi vào tay tôi quả táo mèo nhỏ, bảo ăn cho đỡ lạnh rồi cười hiền hậu."
-    },
-    {
-      id: "4",
-      title: "Rừng thông trong sương mù buổi sáng",
-      category: "Thiên nhiên",
-      location: "Đà Lạt",
-      author: "Quốc Bảo",
-      date: "27/11/2026",
-      image: "https://picsum.photos/seed/pine-mist/800/560",
-      content:
-        "6 giờ sáng trên đồi thông, từng tia nắng xuyên qua màn sương dày đặc tạo thành những vệt sáng kỳ ảo. Không khí se lạnh khiến hơi thở cũng hóa thành làn khói mỏng.\n\nĐứng giữa rừng cây yên tĩnh, mọi ồn ào của thành phố dường như lùi lại phía sau."
-    },
-    {
-      id: "5",
-      title: "Đèn lồng phố cổ khi hoàng hôn buông",
-      category: "Hành trình",
-      location: "Hội An",
-      author: "Lan Phương",
-      date: "20/11/2026",
-      image: "https://picsum.photos/seed/lantern-evening/800/560",
-      content:
-        "Khi bầu trời chuyển sang màu xanh thẫm, hàng trăm chiếc đèn lồng bắt đầu tỏa sáng dọc bờ sông Hoài. Ánh đèn phản chiếu xuống mặt nước lấp lánh như dải ngân hà thu nhỏ.\n\nMỗi bước chân trên nền gạch cũ đều mang cảm giác bình yên đến lạ."
-    },
-    {
-      id: "6",
-      title: "Bữa cơm chiều bên hiên nhà",
-      category: "Đời thường",
-      location: "Bến Tre",
-      author: "Tuấn Kiệt",
-      date: "14/11/2026",
-      image: "https://picsum.photos/seed/countryside-sunset/800/560",
-      content:
-        "Trở về quê sau nhiều tháng bận rộn, điều khiến mình nhớ nhất vẫn là mâm cơm giản dị dưới rặng dừa xanh. Tiếng gió thổi xào xạc hòa cùng câu chuyện hỏi thăm rôm rả.\n\nHóa ra hạnh phúc đôi khi chỉ nằm gọn trong một bữa cơm đủ mặt người thân."
-    }
-  ];
-
-  const STORAGE_KEY = "ke_bang_anh_stories_v1";
   const root = document.documentElement;
   const themeToggle = document.getElementById("themeToggle");
   const themeIcon = themeToggle?.querySelector(".theme-icon");
-  const menuToggle = document.getElementById("menuToggle");
-  const navLinks = document.getElementById("navLinks");
-  const yearEl = document.getElementById("year");
-  const storiesGrid = document.getElementById("storiesGrid");
-  const storyCountEl = document.getElementById("storyCount");
+  const mapStatsEl = document.getElementById("mapStats");
+  const searchInput = document.getElementById("searchInput");
+  const storiesList = document.getElementById("storiesList");
+  const selectedProvinceTitle = document.getElementById("selectedProvinceTitle");
+  const clearProvinceBtn = document.getElementById("clearProvinceBtn");
+  const pinHereBtn = document.getElementById("pinHereBtn");
+  const openUploadBtn = document.getElementById("openUploadBtn");
+  const resetViewBtn = document.getElementById("resetViewBtn");
   const filterButtons = document.querySelectorAll(".filter-btn");
+
+  // Jump buttons
+  const jumpAllBtn = document.getElementById("jumpAllBtn");
+  const jumpHoangSaBtn = document.getElementById("jumpHoangSaBtn");
+  const jumpTruongSaBtn = document.getElementById("jumpTruongSaBtn");
+
+  // Upload modal
+  const uploadModal = document.getElementById("uploadModal");
+  const uploadBackdrop = document.getElementById("uploadBackdrop");
+  const uploadClose = document.getElementById("uploadClose");
   const storyForm = document.getElementById("storyForm");
+  const storyProvince = document.getElementById("storyProvince");
+  const storyLocation = document.getElementById("storyLocation");
+  const coordDisplay = document.getElementById("coordDisplay");
+  const storyImageFile = document.getElementById("storyImageFile");
+  const imagePreviewWrap = document.getElementById("imagePreviewWrap");
+  const imagePreview = document.getElementById("imagePreview");
+  const clearImageBtn = document.getElementById("clearImageBtn");
   const formStatus = document.getElementById("formStatus");
 
+  // Reader modal
   const modal = document.getElementById("storyModal");
   const modalBackdrop = document.getElementById("modalBackdrop");
   const modalClose = document.getElementById("modalClose");
@@ -95,21 +45,42 @@
   const modalText = document.getElementById("modalText");
   const modalAuthor = document.getElementById("modalAuthor");
   const modalDeleteBtn = document.getElementById("modalDeleteBtn");
-  const searchInput = document.getElementById("searchInput");
-  const storyImageFile = document.getElementById("storyImageFile");
-  const imagePreviewWrap = document.getElementById("imagePreviewWrap");
-  const imagePreview = document.getElementById("imagePreview");
-  const clearImageBtn = document.getElementById("clearImageBtn");
 
-  if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
-  }
+  let stories = [];
+  let provincesMeta = []; // [{ name, type, note, lat, lng }]
+  let provinceCenterMap = new Map();
+  let selectedProvince = "";
+  let activeFilter = "all";
+  let searchQuery = "";
+  let pendingCoords = null; // { lat, lng, province }
+  let uploadedImageDataUrl = "";
+  let imageCompressionPromise = null;
+  let currentModalStory = null;
 
-  // Theme
+  // Initialize Leaflet Map centered on Vietnam (including Hoang Sa & Truong Sa)
+  const map = L.map("vietnamMap", {
+    center: [15.8, 108.5],
+    zoom: 6,
+    minZoom: 5,
+    maxZoom: 16
+  });
+
+  const lightTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO"
+  });
+  const darkTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO"
+  });
+
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
-    if (themeIcon) {
-      themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
+    if (themeIcon) themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
+    if (theme === "dark") {
+      if (map.hasLayer(lightTiles)) map.removeLayer(lightTiles);
+      if (!map.hasLayer(darkTiles)) darkTiles.addTo(map);
+    } else {
+      if (map.hasLayer(darkTiles)) map.removeLayer(darkTiles);
+      if (!map.hasLayer(lightTiles)) lightTiles.addTo(map);
     }
   };
 
@@ -123,33 +94,360 @@
     localStorage.setItem("theme", next);
   });
 
-  menuToggle?.addEventListener("click", () => {
-    navLinks?.classList.toggle("open");
-  });
+  let geoJsonLayer = null;
+  const markersLayer = L.layerGroup().addTo(map);
+  const draftPinLayer = L.layerGroup().addTo(map);
 
-  navLinks?.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => navLinks.classList.remove("open"));
-  });
+  const normalizeText = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
 
-  // Stories State
-  const loadLocalStories = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [...DEFAULT_STORIES];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_STORIES];
-    } catch {
-      return [...DEFAULT_STORIES];
+  const resolveStoryProvince = (story) => {
+    if (story.province && provinceCenterMap.has(story.province)) {
+      return story.province;
+    }
+    const locNorm = normalizeText(story.location);
+    for (const p of provincesMeta) {
+      if (locNorm.includes(normalizeText(p.name))) {
+        return p.name;
+      }
+    }
+    return story.province || story.location || "";
+  };
+
+  const resolveStoryCoords = (story) => {
+    if (Number.isFinite(Number(story.lat)) && Number.isFinite(Number(story.lng)) && story.lat !== null && story.lng !== null) {
+      return [Number(story.lat), Number(story.lng)];
+    }
+    const prov = resolveStoryProvince(story);
+    const center = provinceCenterMap.get(prov);
+    if (center) {
+      return [center.lat, center.lng];
+    }
+    return null;
+  };
+
+  const updateStatsAndStyles = () => {
+    const covered = new Set();
+    stories.forEach((s) => {
+      const p = resolveStoryProvince(s);
+      if (p) covered.add(p);
+    });
+    if (mapStatsEl) {
+      mapStatsEl.textContent = `${stories.length} ảnh đã ghim · ${covered.size}/${provincesMeta.length || 65} tỉnh thành & quần đảo`;
+    }
+    if (geoJsonLayer) {
+      geoJsonLayer.setStyle((feature) => {
+        const name = feature.properties.name;
+        const isSelected = selectedProvince && selectedProvince === name;
+        const hasStories = covered.has(name);
+        return {
+          color: isSelected ? "#d97706" : hasStories ? "#d97706" : "#64748b",
+          weight: isSelected ? 2.5 : feature.properties.type === "archipelago" ? 1.8 : 1,
+          fillColor: isSelected ? "#f59e0b" : hasStories ? "#f59e0b" : "#94a3b8",
+          fillOpacity: isSelected ? 0.36 : hasStories ? 0.22 : 0.08
+        };
+      });
     }
   };
 
-  let stories = loadLocalStories();
-  let activeFilter = "all";
-  let searchQuery = "";
-  let uploadedImageDataUrl = "";
-  let imageCompressionPromise = null;
-  let currentModalStory = null;
+  const renderMarkers = () => {
+    markersLayer.clearLayers();
+    stories.forEach((story, idx) => {
+      const coords = resolveStoryCoords(story);
+      if (!coords) return;
 
+      // Slight deterministic offset if multiple stories share exact centroid
+      const jitterLat = coords[0] + ((idx % 5) - 2) * 0.012;
+      const jitterLng = coords[1] + (((idx * 3) % 5) - 2) * 0.012;
+
+      const icon = L.divIcon({
+        className: "",
+        iconSize: [40, 40],
+        iconAnchor: [20, 20],
+        html: `<div class="photo-pin"><img src="${story.image}" alt="" /></div>`
+      });
+
+      const marker = L.marker([jitterLat, jitterLng], { icon });
+      marker.bindTooltip(`${story.title} (${resolveStoryProvince(story) || story.location})`, { direction: "top", offset: [0, -18] });
+      marker.on("click", () => openReaderModal(story));
+      marker.addTo(markersLayer);
+    });
+  };
+
+  const renderStoriesList = () => {
+    if (!storiesList) return;
+
+    if (selectedProvinceTitle) {
+      selectedProvinceTitle.textContent = selectedProvince || "Toàn quốc (63 tỉnh & 2 quần đảo)";
+    }
+    if (clearProvinceBtn) {
+      clearProvinceBtn.hidden = !selectedProvince;
+    }
+
+    let list = stories;
+    if (selectedProvince) {
+      list = list.filter((s) => resolveStoryProvince(s) === selectedProvince);
+    }
+    if (activeFilter !== "all") {
+      list = list.filter((s) => s.category === activeFilter);
+    }
+    const q = normalizeText(searchQuery);
+    if (q) {
+      list = list.filter((s) =>
+        normalizeText([s.title, s.province, s.location, s.author, s.content, s.category].join(" ")).includes(q)
+      );
+    }
+
+    storiesList.innerHTML = "";
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = selectedProvince
+        ? `Chưa có ảnh nào được ghim tại ${selectedProvince}. Bấm "+ Ghim tại đây" để thêm!`
+        : "Không tìm thấy ảnh hoặc câu chuyện phù hợp.";
+      storiesList.appendChild(empty);
+      return;
+    }
+
+    list.forEach((story) => {
+      const item = document.createElement("article");
+      item.className = "story-item";
+
+      const img = document.createElement("img");
+      img.className = "story-item-thumb";
+      img.src = story.image;
+      img.alt = story.title;
+      img.loading = "lazy";
+
+      const body = document.createElement("div");
+      body.className = "story-item-body";
+
+      const meta = document.createElement("div");
+      meta.className = "story-item-meta";
+      const tag = document.createElement("span");
+      tag.className = "story-tag";
+      tag.textContent = story.category;
+      const place = document.createElement("span");
+      place.textContent = resolveStoryProvince(story) || story.location || "Việt Nam";
+      meta.append(tag, place);
+
+      const title = document.createElement("div");
+      title.className = "story-item-title";
+      title.textContent = story.title;
+
+      const excerpt = document.createElement("div");
+      excerpt.className = "story-item-excerpt";
+      excerpt.textContent = story.content;
+
+      body.append(meta, title, excerpt);
+      item.append(img, body);
+
+      item.addEventListener("click", () => {
+        const coords = resolveStoryCoords(story);
+        if (coords) {
+          map.flyTo(coords, 9, { duration: 0.7 });
+        }
+        openReaderModal(story);
+      });
+
+      storiesList.appendChild(item);
+    });
+  };
+
+  const refreshAll = () => {
+    updateStatsAndStyles();
+    renderMarkers();
+    renderStoriesList();
+  };
+
+  const setPendingPin = (lat, lng, provinceName) => {
+    pendingCoords = { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), province: provinceName || "" };
+    draftPinLayer.clearLayers();
+    const marker = L.circleMarker([pendingCoords.lat, pendingCoords.lng], {
+      radius: 8,
+      color: "#d97706",
+      fillColor: "#f59e0b",
+      fillOpacity: 0.9,
+      weight: 2
+    }).addTo(draftPinLayer);
+
+    const label = provinceName ? `${provinceName}` : "Vị trí đã chọn";
+    marker
+      .bindPopup(
+        `<div style="font-family:Inter,sans-serif;font-size:13px;">
+          <strong>${label}</strong><br/>
+          <span style="color:#64748b">${pendingCoords.lat}, ${pendingCoords.lng}</span><br/>
+          <button type="button" id="popupPinBtn" style="margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#d97706;color:#fff;font-weight:600;cursor:pointer;">+ Ghim ảnh tại đây</button>
+        </div>`
+      )
+      .openPopup();
+
+    setTimeout(() => {
+      document.getElementById("popupPinBtn")?.addEventListener("click", () => {
+        openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
+      });
+    }, 30);
+  };
+
+  const loadVietnamGeoJson = async () => {
+    try {
+      const res = await fetch("./vietnam-provinces.geojson");
+      const geo = await res.json();
+
+      provincesMeta = geo.features.map((f) => f.properties);
+      provincesMeta.forEach((p) => {
+        if (!provinceCenterMap.has(p.name)) {
+          provinceCenterMap.set(p.name, { lat: p.lat, lng: p.lng });
+        }
+      });
+
+      // Populate province select dropdown (unique sorted names, archipelagos highlighted)
+      if (storyProvince) {
+        const sorted = [...provincesMeta].sort((a, b) => a.name.localeCompare(b.name, "vi"));
+        storyProvince.innerHTML = "";
+        sorted.forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p.name;
+          opt.textContent = p.type === "archipelago" ? `${p.name} (${p.note})` : p.name;
+          storyProvince.appendChild(opt);
+        });
+      }
+
+      geoJsonLayer = L.geoJSON(geo, {
+        onEachFeature: (feature, layer) => {
+          const { name, type, note, lat, lng } = feature.properties;
+
+          if (type === "archipelago") {
+            L.marker([lat, lng], {
+              interactive: false,
+              icon: L.divIcon({
+                className: "",
+                html: `<div class="island-label">${name}</div>`
+              })
+            }).addTo(map);
+          }
+
+          layer.bindTooltip(
+            () => {
+              const count = stories.filter((s) => resolveStoryProvince(s) === name).length;
+              const sub = note ? ` (${note})` : "";
+              return `${name}${sub} · ${count} ảnh`;
+            },
+            { sticky: true }
+          );
+
+          layer.on("click", (e) => {
+            L.DomEvent.stopPropagation(e);
+            selectedProvince = name;
+            setPendingPin(e.latlng.lat, e.latlng.lng, name);
+            refreshAll();
+          });
+        }
+      }).addTo(map);
+
+      refreshAll();
+    } catch (err) {
+      if (mapStatsEl) mapStatsEl.textContent = "Không tải được bản đồ GeoJSON";
+    }
+  };
+
+  map.on("click", (e) => {
+    setPendingPin(e.latlng.lat, e.latlng.lng, selectedProvince || "");
+  });
+
+  // Quick jumps
+  jumpAllBtn?.addEventListener("click", () => {
+    selectedProvince = "";
+    map.flyTo([15.8, 108.5], 6, { duration: 0.7 });
+    refreshAll();
+  });
+
+  jumpHoangSaBtn?.addEventListener("click", () => {
+    const hs = provinceCenterMap.get("Quần đảo Hoàng Sa") || { lat: 16.5, lng: 112.0 };
+    selectedProvince = "Quần đảo Hoàng Sa";
+    map.flyTo([hs.lat, hs.lng], 8, { duration: 0.7 });
+    setPendingPin(hs.lat, hs.lng, "Quần đảo Hoàng Sa");
+    refreshAll();
+  });
+
+  jumpTruongSaBtn?.addEventListener("click", () => {
+    const ts = provinceCenterMap.get("Quần đảo Trường Sa") || { lat: 9.8, lng: 114.2 };
+    selectedProvince = "Quần đảo Trường Sa";
+    map.flyTo([ts.lat, ts.lng], 7, { duration: 0.7 });
+    setPendingPin(ts.lat, ts.lng, "Quần đảo Trường Sa");
+    refreshAll();
+  });
+
+  clearProvinceBtn?.addEventListener("click", () => {
+    selectedProvince = "";
+    refreshAll();
+  });
+
+  resetViewBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    selectedProvince = "";
+    map.flyTo([15.8, 108.5], 6, { duration: 0.7 });
+    refreshAll();
+  });
+
+  // Upload Modal Logic
+  const updateCoordLabel = (prov, lat, lng) => {
+    if (!coordDisplay) return;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      coordDisplay.textContent = `Tọa độ ghim: ${prov ? prov + " · " : ""}${lat}, ${lng}`;
+    } else {
+      coordDisplay.textContent = "Tọa độ ghim: tự động theo tâm tỉnh thành";
+    }
+  };
+
+  const openUploadModal = (provName = "", lat = null, lng = null) => {
+    if (!uploadModal) return;
+    const chosenProv = provName || selectedProvince || storyProvince?.value || "Hà Nội";
+    if (storyProvince && provinceCenterMap.has(chosenProv)) {
+      storyProvince.value = chosenProv;
+    }
+    const center = provinceCenterMap.get(storyProvince?.value || chosenProv);
+    const finalLat = Number.isFinite(lat) ? lat : center?.lat ?? 21.0285;
+    const finalLng = Number.isFinite(lng) ? lng : center?.lng ?? 105.8542;
+    pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv };
+    updateCoordLabel(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
+
+    if (formStatus) formStatus.textContent = "";
+    uploadModal.hidden = false;
+    uploadModal.setAttribute("aria-hidden", "false");
+  };
+
+  const closeUploadModal = () => {
+    if (!uploadModal) return;
+    uploadModal.hidden = true;
+    uploadModal.setAttribute("aria-hidden", "true");
+  };
+
+  storyProvince?.addEventListener("change", () => {
+    const prov = storyProvince.value;
+    const center = provinceCenterMap.get(prov);
+    if (center) {
+      pendingCoords = { lat: center.lat, lng: center.lng, province: prov };
+      updateCoordLabel(prov, center.lat, center.lng);
+    }
+  });
+
+  openUploadBtn?.addEventListener("click", () => openUploadModal());
+  pinHereBtn?.addEventListener("click", () => {
+    if (pendingCoords && (!selectedProvince || pendingCoords.province === selectedProvince)) {
+      openUploadModal(pendingCoords.province || selectedProvince, pendingCoords.lat, pendingCoords.lng);
+    } else {
+      openUploadModal(selectedProvince);
+    }
+  });
+  uploadClose?.addEventListener("click", closeUploadModal);
+  uploadBackdrop?.addEventListener("click", closeUploadModal);
+
+  // Image Compression
   const compressImageFile = (file) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -201,7 +499,7 @@
       uploadedImageDataUrl = compressed;
       if (imagePreview) imagePreview.src = compressed;
       if (imagePreviewWrap) imagePreviewWrap.hidden = false;
-      if (formStatus) formStatus.textContent = "Ảnh đã sẵn sàng để đăng.";
+      if (formStatus) formStatus.textContent = "Ảnh đã sẵn sàng để ghim.";
     } catch (err) {
       clearUploadedImage();
       if (formStatus) formStatus.textContent = err.message || "Không thể xử lý ảnh.";
@@ -215,202 +513,20 @@
     if (formStatus) formStatus.textContent = "";
   });
 
-  const createExcerpt = (text) => {
-    const clean = text.replace(/\s+/g, " ").trim();
-    return clean.length > 105 ? `${clean.slice(0, 105)}...` : clean;
-  };
-
-  const openModal = (story) => {
-    if (!modal) return;
-    currentModalStory = story;
-    modalImage.src = story.image;
-    modalImage.alt = story.title;
-    modalCategory.textContent = story.category;
-    modalInfo.textContent = `${story.location || "Việt Nam"} · ${story.date}`;
-    modalTitle.textContent = story.title;
-    modalText.textContent = story.content;
-    modalAuthor.textContent = `Ghi lại bởi ${story.author}`;
-    modal.hidden = false;
-    modal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-  };
-
-  const closeModal = () => {
-    if (!modal) return;
-    currentModalStory = null;
-    modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
-  };
-
-  modalClose?.addEventListener("click", closeModal);
-  modalBackdrop?.addEventListener("click", closeModal);
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal && !modal.hidden) {
-      closeModal();
-    }
-  });
-
-  const renderStories = () => {
-    if (!storiesGrid) return;
-    if (storyCountEl) {
-      storyCountEl.textContent = String(stories.length);
-    }
-
-    const byCategory =
-      activeFilter === "all"
-        ? stories
-        : stories.filter((s) => s.category === activeFilter);
-
-    const q = searchQuery.trim().toLowerCase();
-    const filtered = q
-      ? byCategory.filter((s) =>
-          [s.title, s.author, s.location, s.content, s.category]
-            .join(" ")
-            .toLowerCase()
-            .includes(q)
-        )
-      : byCategory;
-
-    storiesGrid.innerHTML = "";
-    if (!filtered.length) {
-      const empty = document.createElement("p");
-      empty.style.gridColumn = "1 / -1";
-      empty.style.textAlign = "center";
-      empty.style.color = "var(--text-muted)";
-      empty.textContent = "Không tìm thấy câu chuyện phù hợp.";
-      storiesGrid.appendChild(empty);
-      return;
-    }
-    filtered.forEach((story) => {
-      const card = document.createElement("article");
-      card.className = "story-card";
-      card.tabIndex = 0;
-
-      const img = document.createElement("img");
-      img.className = "story-thumb";
-      img.src = story.image;
-      img.alt = story.title;
-      img.loading = "lazy";
-
-      const body = document.createElement("div");
-      body.className = "story-body";
-
-      const metaTop = document.createElement("div");
-      metaTop.className = "story-meta-top";
-
-      const tag = document.createElement("span");
-      tag.className = "story-tag";
-      tag.textContent = story.category;
-
-      const loc = document.createElement("span");
-      loc.textContent = story.location || "Việt Nam";
-      metaTop.append(tag, loc);
-
-      const title = document.createElement("h3");
-      title.textContent = story.title;
-
-      const excerpt = document.createElement("p");
-      excerpt.className = "story-excerpt";
-      excerpt.textContent = createExcerpt(story.content);
-
-      const footer = document.createElement("div");
-      footer.className = "story-footer";
-
-      const author = document.createElement("span");
-      author.textContent = `${story.author} · ${story.date}`;
-
-      const readMore = document.createElement("span");
-      readMore.className = "read-more";
-      readMore.textContent = "Đọc tiếp →";
-      footer.append(author, readMore);
-
-      body.append(metaTop, title, excerpt, footer);
-      card.append(img, body);
-
-      card.addEventListener("click", () => openModal(story));
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openModal(story);
-        }
-      });
-
-      storiesGrid.appendChild(card);
-    });
-  };
-
-  const fetchRemoteStories = async () => {
-    if (!API_URL) return;
-    try {
-      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data.stories) && data.stories.length) {
-        stories = data.stories;
-        renderStories();
-      }
-    } catch {
-      // Giữ lại dữ liệu cục bộ nếu không kết nối được API
-    }
-  };
-
-  filterButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      filterButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeFilter = btn.dataset.filter || "all";
-      renderStories();
-    });
-  });
-
-  searchInput?.addEventListener("input", (e) => {
-    searchQuery = e.target.value || "";
-    renderStories();
-  });
-
-  modalDeleteBtn?.addEventListener("click", async () => {
-    if (!currentModalStory) return;
-    const target = currentModalStory;
-    if (!confirm(`Bạn chắc chắn muốn xóa câu chuyện "${target.title}"?`)) return;
-
-    modalDeleteBtn.disabled = true;
-    try {
-      if (API_URL) {
-        const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(target.id)}`, {
-          method: "DELETE"
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || "Không thể xóa câu chuyện.");
-        }
-      }
-      stories = stories.filter((s) => String(s.id) !== String(target.id));
-      if (!API_URL) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
-      }
-      closeModal();
-      renderStories();
-    } catch (err) {
-      alert(err.message || "Có lỗi khi xóa câu chuyện.");
-    } finally {
-      modalDeleteBtn.disabled = false;
-    }
-  });
-
   storyForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const province = storyProvince?.value || "";
+    const locationText = storyLocation?.value.trim() || province || "Việt Nam";
     const title = document.getElementById("storyTitle")?.value.trim();
     const category = document.getElementById("storyCategory")?.value || "Đời thường";
     const author = document.getElementById("storyAuthor")?.value.trim();
-    const location = document.getElementById("storyLocation")?.value.trim() || "Việt Nam";
     const content = document.getElementById("storyContent")?.value.trim();
 
     if (!title || !author || !content) return;
 
     const submitBtn = storyForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
-    if (formStatus) formStatus.textContent = "Đang lưu câu chuyện...";
+    if (formStatus) formStatus.textContent = "Đang lưu & ghim lên bản đồ...";
 
     try {
       if (imageCompressionPromise) {
@@ -424,66 +540,144 @@
       if (!uploadedImageDataUrl && imageUrlValue && !/^https?:\/\//i.test(imageUrlValue)) {
         throw new Error("Link ảnh phải bắt đầu bằng http:// hoặc https://");
       }
+
       const imageInput = uploadedImageDataUrl || imageUrlValue;
+      const center = provinceCenterMap.get(province);
+      const lat = pendingCoords?.lat ?? center?.lat ?? null;
+      const lng = pendingCoords?.lng ?? center?.lng ?? null;
 
-      let createdStory = null;
-
-      if (API_URL) {
-        const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title,
-            category,
-            author,
-            location,
-            image: imageInput,
-            content
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Không thể lưu câu chuyện lên máy chủ.");
-        }
-        createdStory = data.story;
-      } else {
-        const now = new Date();
-        const date = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
-        createdStory = {
-          id: String(Date.now()),
+      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           title,
           category,
-          location,
           author,
-          date,
-          image: imageInput || `https://picsum.photos/seed/story-${Date.now()}/800/560`,
+          province,
+          location: locationText,
+          lat,
+          lng,
+          image: imageInput,
           content
-        };
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể lưu lên máy chủ.");
       }
 
-      stories = [createdStory, ...stories];
-      if (!API_URL) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
-      }
-      activeFilter = "all";
-      filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-      renderStories();
+      stories = [data.story, ...stories];
+      selectedProvince = province;
       storyForm.reset();
       clearUploadedImage();
+      draftPinLayer.clearLayers();
+      closeUploadModal();
+      refreshAll();
 
-      if (formStatus) {
-        formStatus.textContent = "Đã đăng câu chuyện mới vào thư viện!";
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        map.flyTo([lat, lng], 8, { duration: 0.7 });
       }
-      document.getElementById("stories")?.scrollIntoView({ behavior: "smooth" });
     } catch (err) {
-      if (formStatus) {
-        formStatus.textContent = err.message || "Có lỗi xảy ra, vui lòng thử lại.";
-      }
+      if (formStatus) formStatus.textContent = err.message || "Có lỗi xảy ra, vui lòng thử lại.";
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 
-  renderStories();
-  fetchRemoteStories();
+  // Reader Modal Logic
+  const openReaderModal = (story) => {
+    if (!modal) return;
+    currentModalStory = story;
+    modalImage.src = story.image;
+    modalImage.alt = story.title;
+    modalCategory.textContent = story.category;
+    const prov = resolveStoryProvince(story);
+    const locDisplay = story.location && story.location !== prov ? `${story.location}, ${prov}` : prov || story.location || "Việt Nam";
+    modalInfo.textContent = `${locDisplay} · ${story.date}`;
+    modalTitle.textContent = story.title;
+    modalText.textContent = story.content;
+    modalAuthor.textContent = `Ghi lại bởi ${story.author}`;
+    modal.hidden = false;
+    modal.setAttribute("aria-hidden", "false");
+  };
+
+  const closeReaderModal = () => {
+    if (!modal) return;
+    currentModalStory = null;
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+  };
+
+  modalClose?.addEventListener("click", closeReaderModal);
+  modalBackdrop?.addEventListener("click", closeReaderModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (modal && !modal.hidden) closeReaderModal();
+      if (uploadModal && !uploadModal.hidden) closeUploadModal();
+    }
+  });
+
+  modalDeleteBtn?.addEventListener("click", async () => {
+    if (!currentModalStory) return;
+    const target = currentModalStory;
+    if (!confirm(`Bạn chắc chắn muốn xóa bài viết "${target.title}"?`)) return;
+
+    modalDeleteBtn.disabled = true;
+    try {
+      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(target.id)}`, {
+        method: "DELETE"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Không thể xóa bài viết.");
+      }
+      stories = stories.filter((s) => String(s.id) !== String(target.id));
+      closeReaderModal();
+      refreshAll();
+    } catch (err) {
+      alert(err.message || "Có lỗi khi xóa bài viết.");
+    } finally {
+      modalDeleteBtn.disabled = false;
+    }
+  });
+
+  // Filters & Search
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter || "all";
+      renderStoriesList();
+    });
+  });
+
+  searchInput?.addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    renderStoriesList();
+  });
+
+  const fetchStories = async () => {
+    try {
+      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.stories)) {
+        stories = data.stories;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
+        refreshAll();
+      }
+    } catch {
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (Array.isArray(cached)) {
+          stories = cached;
+          refreshAll();
+        }
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  loadVietnamGeoJson().then(fetchStories);
 })();
