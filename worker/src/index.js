@@ -2,7 +2,7 @@ const ALLOWED_CATEGORIES = new Set(["Đời thường", "Hành trình", "Con ng�
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
@@ -509,10 +509,73 @@ function normalizeStoryRow(row) {
       }
     }
 
-    const deleteMatch = url.pathname.match(/^\/api\/stories\/(\d+)$/);
-    if (deleteMatch && request.method === "DELETE") {
+    const itemMatch = url.pathname.match(/^\/api\/stories\/(\d+)$/);
+    if (itemMatch && request.method === "PUT") {
       try {
-        const id = Number(deleteMatch[1]);
+        const id = Number(itemMatch[1]);
+        const body = await request.json();
+        const title = String(body.title || "").trim().slice(0, 140);
+        const province = String(body.province || "").trim().slice(0, 80);
+        const location = String(body.location || province || "Việt Nam").trim().slice(0, 80) || "Việt Nam";
+        const latNum = Number(body.lat);
+        const lngNum = Number(body.lng);
+        const lat = Number.isFinite(latNum) && latNum >= -90 && latNum <= 90 ? latNum : null;
+        const lng = Number.isFinite(lngNum) && lngNum >= -180 && lngNum <= 180 ? lngNum : null;
+        const content = String(body.content || "").trim().slice(0, 4000);
+
+        if (!title || !content) {
+          return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề và nội dung." }, 400);
+        }
+
+        const rawImagesInput = Array.isArray(body.images) ? body.images : [];
+        const rawImage = String(body.image || "").trim();
+        const candidateImages = [
+          ...rawImagesInput.map((x) => String(x || "").trim()).filter(Boolean),
+          ...(rawImage ? [rawImage] : [])
+        ];
+        const uniqueImages = [...new Set(candidateImages)].slice(0, 10);
+
+        for (const img of uniqueImages) {
+          if (!isValidImageString(img)) {
+            return jsonResponse({ error: "Định dạng ảnh không hợp lệ." }, 400);
+          }
+        }
+        const totalSize = uniqueImages.reduce((acc, s) => acc + s.length, 0);
+        if (totalSize > 900000) {
+          return jsonResponse({ error: "Tổng dung lượng các ảnh quá lớn. Vui lòng giảm số lượng ảnh." }, 413);
+        }
+
+        const image = uniqueImages[0] || `https://picsum.photos/seed/story-${Date.now()}/800/560`;
+        const imagesJson = JSON.stringify(uniqueImages.length ? uniqueImages : [image]);
+
+        const rawDate = String(body.date || "").trim();
+        let date = formatToday();
+        const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const vnMatch = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (isoMatch) {
+          date = `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+        } else if (vnMatch) {
+          date = rawDate;
+        }
+
+        const result = await env.DB.prepare(
+          "UPDATE stories SET title = ?, location = ?, province = ?, lat = ?, lng = ?, date = ?, image = ?, images = ?, content = ? WHERE id = ? RETURNING id, title, category, location, province, lat, lng, author, date, image, images, content"
+        )
+          .bind(title, location, province, lat, lng, date, image, imagesJson, content, id)
+          .first();
+
+        if (!result) {
+          return jsonResponse({ error: "Không tìm thấy bài viết để cập nhật" }, 404);
+        }
+        return jsonResponse({ story: normalizeStoryRow(result) });
+      } catch (err) {
+        return jsonResponse({ error: "Không thể cập nhật bài viết" }, 500);
+      }
+    }
+
+    if (itemMatch && request.method === "DELETE") {
+      try {
+        const id = Number(itemMatch[1]);
         const result = await env.DB.prepare("DELETE FROM stories WHERE id = ?")
           .bind(id)
           .run();

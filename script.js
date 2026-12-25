@@ -23,7 +23,9 @@
   const uploadModal = document.getElementById("uploadModal");
   const uploadBackdrop = document.getElementById("uploadBackdrop");
   const uploadClose = document.getElementById("uploadClose");
+  const uploadModalTitle = document.getElementById("uploadModalTitle");
   const storyForm = document.getElementById("storyForm");
+  const storySubmitBtn = document.getElementById("storySubmitBtn");
   const storyProvince = document.getElementById("storyProvince");
   const storyLocation = document.getElementById("storyLocation");
   const storyDateInput = document.getElementById("storyDate");
@@ -43,6 +45,7 @@
   const modalInfo = document.getElementById("modalInfo");
   const modalTitle = document.getElementById("modalTitle");
   const modalText = document.getElementById("modalText");
+  const modalEditBtn = document.getElementById("modalEditBtn");
   const modalDeleteBtn = document.getElementById("modalDeleteBtn");
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightboxImg");
@@ -58,6 +61,7 @@
   let uploadedImages = [];
   let imageCompressionPromise = null;
   let currentModalStory = null;
+  let editingStoryId = null;
   let currentGalleryImages = [];
   let currentGalleryIndex = 0;
 
@@ -467,9 +471,20 @@
     refreshAll();
   });
 
-  // Upload Modal Logic
+  // Upload / Edit Modal Logic
+  const formatVnToIsoDate = (vnDate) => {
+    const m = String(vnDate || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  };
+
   const openUploadModal = (provName = "", lat = null, lng = null, placeLabel = "") => {
     if (!uploadModal) return;
+    editingStoryId = null;
+    if (uploadModalTitle) uploadModalTitle.textContent = "Ghim ảnh & câu chuyện lên bản đồ";
+    if (storySubmitBtn) storySubmitBtn.textContent = "Lưu & ghim lên bản đồ";
+    storyForm?.reset();
+    clearUploadedImage();
+
     const chosenProv = provName || pendingCoords?.province || selectedProvince || storyProvince?.value || "Hà Nội";
     if (storyProvince && provinceCenterMap.has(chosenProv)) {
       storyProvince.value = chosenProv;
@@ -482,7 +497,7 @@
     const finalLng = Number.isFinite(lng) ? lng : pendingCoords?.lng ?? center?.lng ?? 105.8542;
     pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv, placeLabel };
 
-    if (storyDateInput && !storyDateInput.value) {
+    if (storyDateInput) {
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, "0");
@@ -495,8 +510,47 @@
     uploadModal.setAttribute("aria-hidden", "false");
   };
 
+  const openEditModal = (story) => {
+    if (!uploadModal || !story) return;
+    editingStoryId = story.id;
+    if (uploadModalTitle) uploadModalTitle.textContent = "Chỉnh sửa & thêm ảnh";
+    if (storySubmitBtn) storySubmitBtn.textContent = "Lưu thay đổi";
+
+    const prov = resolveStoryProvince(story);
+    if (storyProvince && provinceCenterMap.has(prov)) {
+      storyProvince.value = prov;
+    }
+    if (storyLocation) storyLocation.value = story.location || "";
+    const titleEl = document.getElementById("storyTitle");
+    const contentEl = document.getElementById("storyContent");
+    const urlEl = document.getElementById("storyImage");
+    if (titleEl) titleEl.value = story.title || "";
+    if (contentEl) contentEl.value = story.content || "";
+    if (urlEl) urlEl.value = "";
+    if (storyDateInput) {
+      storyDateInput.value = formatVnToIsoDate(story.date) || storyDateInput.value;
+    }
+
+    const coords = resolveStoryCoords(story);
+    if (coords) {
+      pendingCoords = { lat: coords[0], lng: coords[1], province: prov, placeLabel: story.location || "" };
+    }
+
+    uploadedImages = Array.isArray(story.images) && story.images.length
+      ? [...story.images]
+      : story.image
+        ? [story.image]
+        : [];
+    renderUploadPreviews();
+
+    if (formStatus) formStatus.textContent = "";
+    uploadModal.hidden = false;
+    uploadModal.setAttribute("aria-hidden", "false");
+  };
+
   const closeUploadModal = () => {
     if (!uploadModal) return;
+    editingStoryId = null;
     uploadModal.hidden = true;
     uploadModal.setAttribute("aria-hidden", "true");
   };
@@ -639,8 +693,13 @@
       const lat = pendingCoords?.lat ?? center?.lat ?? null;
       const lng = pendingCoords?.lng ?? center?.lng ?? null;
 
-      const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories`, {
-        method: "POST",
+      const isEdit = Boolean(editingStoryId);
+      const endpoint = isEdit
+        ? `${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(editingStoryId)}`
+        : `${API_URL.replace(/\/$/, "")}/api/stories`;
+
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
@@ -659,7 +718,11 @@
         throw new Error(data.error || "Không thể lưu lên máy chủ.");
       }
 
-      stories = [data.story, ...stories];
+      if (isEdit) {
+        stories = stories.map((s) => (String(s.id) === String(data.story.id) ? data.story : s));
+      } else {
+        stories = [data.story, ...stories];
+      }
       selectedProvince = province;
       storyForm.reset();
       clearUploadedImage();
@@ -788,6 +851,13 @@
         renderGallerySlide();
       }
     }
+  });
+
+  modalEditBtn?.addEventListener("click", () => {
+    if (!currentModalStory) return;
+    const target = currentModalStory;
+    closeReaderModal();
+    openEditModal(target);
   });
 
   modalDeleteBtn?.addEventListener("click", async () => {
