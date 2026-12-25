@@ -19,6 +19,7 @@
   const jumpAllBtn = document.getElementById("jumpAllBtn");
   const jumpHoangSaBtn = document.getElementById("jumpHoangSaBtn");
   const jumpTruongSaBtn = document.getElementById("jumpTruongSaBtn");
+  const toggleSatelliteBtn = document.getElementById("toggleSatelliteBtn");
 
   // Upload modal
   const uploadModal = document.getElementById("uploadModal");
@@ -65,9 +66,28 @@
     maxZoom: 16
   });
 
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
+
+  const satelliteLayer = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri" }
+  );
+
+  let isSatellite = false;
+  toggleSatelliteBtn?.addEventListener("click", () => {
+    isSatellite = !isSatellite;
+    if (isSatellite) {
+      if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+      satelliteLayer.addTo(map);
+      toggleSatelliteBtn.textContent = "Bản đồ";
+    } else {
+      if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
+      osmLayer.addTo(map);
+      toggleSatelliteBtn.textContent = "Vệ tinh";
+    }
+  });
 
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
@@ -322,6 +342,7 @@
               interactive: false,
               icon: L.divIcon({
                 className: "",
+                iconSize: null,
                 html: `<div class="island-label">${name}</div>`
               })
             }).addTo(map);
