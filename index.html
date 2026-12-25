@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=20261225-v9" />
+  <link rel="stylesheet" href="styles.css?v=20261225-v10" />
 </head>
 
 <body>
@@ -45,7 +45,7 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" id="workspace">
     <section class="map-pane" aria-label="Bản đồ Việt Nam">
       <div id="vietnamMap" class="map-canvas"></div>
       <div class="map-legend">
@@ -58,10 +58,11 @@
         <button type="button" class="jump-btn" id="jumpHoangSaBtn">Hoàng Sa</button>
         <button type="button" class="jump-btn" id="jumpTruongSaBtn">Trường Sa</button>
         <button type="button" class="jump-btn" id="toggleSatelliteBtn">Vệ tinh</button>
+        <button type="button" class="jump-btn" id="expandSidebarBtn" hidden>Mở danh sách ◀</button>
       </div>
     </section>
 
-    <aside class="sidebar" aria-label="Danh sách ảnh và câu chuyện">
+    <aside class="sidebar" id="sidebar" aria-label="Danh sách ảnh và câu chuyện">
       <div class="sidebar-header">
         <div class="selected-region">
           <div>
@@ -71,15 +72,8 @@
           <div class="region-actions">
             <button type="button" id="clearProvinceBtn" class="btn-xs" hidden>Xem tất cả</button>
             <button type="button" id="pinHereBtn" class="btn-xs btn-xs-primary">+ Ghim tại đây</button>
+            <button type="button" id="toggleSidebarBtn" class="btn-xs" title="Thu gọn danh sách">▶</button>
           </div>
-        </div>
-
-        <div class="filter-bar" role="tablist" aria-label="Lọc theo chủ đề">
-          <button class="filter-btn active" data-filter="all">Tất cả</button>
-          <button class="filter-btn" data-filter="Đời thường">Đời thường</button>
-          <button class="filter-btn" data-filter="Hành trình">Hành trình</button>
-          <button class="filter-btn" data-filter="Con người">Con người</button>
-          <button class="filter-btn" data-filter="Thiên nhiên">Thiên nhiên</button>
         </div>
       </div>
 
@@ -127,9 +121,15 @@
             </div>
           </div>
 
-          <div class="field">
-            <label for="storyAuthor">Tác giả / Bút danh</label>
-            <input type="text" id="storyAuthor" placeholder="Tên của bạn" required />
+          <div class="form-row">
+            <div class="field">
+              <label for="storyAuthor">Tác giả / Bút danh</label>
+              <input type="text" id="storyAuthor" placeholder="Tên của bạn" required />
+            </div>
+            <div class="field">
+              <label for="storyDate">Ngày chụp ảnh</label>
+              <input type="date" id="storyDate" required />
+            </div>
           </div>
 
           <div class="field">
@@ -181,7 +181,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="script.js?v=20261225-v9"></script>
+  <script src="script.js?v=20261225-v10"></script>
 </body>
 
 </html>

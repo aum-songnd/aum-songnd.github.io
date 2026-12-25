@@ -455,7 +455,15 @@ export default {
         }
 
         const image = rawImage || `https://picsum.photos/seed/story-${Date.now()}/800/560`;
-        const date = formatToday();
+        const rawDate = String(body.date || "").trim();
+        let date = formatToday();
+        const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const vnMatch = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (isoMatch) {
+          date = `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+        } else if (vnMatch) {
+          date = rawDate;
+        }
 
         const result = await env.DB.prepare(
           "INSERT INTO stories (title, category, location, province, lat, lng, author, date, image, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, title, category, location, province, lat, lng, author, date, image, content"

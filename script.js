@@ -10,12 +10,14 @@
   const searchInput = document.getElementById("searchInput");
   const searchResults = document.getElementById("searchResults");
   const storiesList = document.getElementById("storiesList");
+  const workspaceEl = document.getElementById("workspace");
+  const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+  const expandSidebarBtn = document.getElementById("expandSidebarBtn");
   const selectedProvinceTitle = document.getElementById("selectedProvinceTitle");
   const clearProvinceBtn = document.getElementById("clearProvinceBtn");
   const pinHereBtn = document.getElementById("pinHereBtn");
   const openUploadBtn = document.getElementById("openUploadBtn");
   const resetViewBtn = document.getElementById("resetViewBtn");
-  const filterButtons = document.querySelectorAll(".filter-btn");
 
   // Jump buttons
   const jumpAllBtn = document.getElementById("jumpAllBtn");
@@ -30,6 +32,7 @@
   const storyForm = document.getElementById("storyForm");
   const storyProvince = document.getElementById("storyProvince");
   const storyLocation = document.getElementById("storyLocation");
+  const storyDateInput = document.getElementById("storyDate");
   const coordDisplay = document.getElementById("coordDisplay");
   const storyImageFile = document.getElementById("storyImageFile");
   const imagePreviewWrap = document.getElementById("imagePreviewWrap");
@@ -53,7 +56,6 @@
   let provincesMeta = []; // [{ name, type, note, lat, lng }]
   let provinceCenterMap = new Map();
   let selectedProvince = "";
-  let activeFilter = "all";
   let searchQuery = "";
   let pendingCoords = null; // { lat, lng, province }
   let uploadedImageDataUrl = "";
@@ -234,9 +236,6 @@
     if (selectedProvince) {
       list = list.filter((s) => resolveStoryProvince(s) === selectedProvince);
     }
-    if (activeFilter !== "all") {
-      list = list.filter((s) => s.category === activeFilter);
-    }
     const q = normalizeText(searchQuery);
     if (q) {
       list = list.filter((s) =>
@@ -285,7 +284,11 @@
       excerpt.className = "story-item-excerpt";
       excerpt.textContent = story.content;
 
-      body.append(meta, title, excerpt);
+      const dateEl = document.createElement("div");
+      dateEl.className = "story-item-date";
+      dateEl.textContent = `📅 Chụp ngày ${story.date}`;
+
+      body.append(meta, title, excerpt, dateEl);
       item.append(img, body);
 
       item.addEventListener("click", () => {
@@ -467,6 +470,14 @@
     pendingCoords = { lat: Number(finalLat.toFixed(4)), lng: Number(finalLng.toFixed(4)), province: storyProvince?.value || chosenProv, placeLabel };
     updateCoordLabel(pendingCoords.province, pendingCoords.lat, pendingCoords.lng);
 
+    if (storyDateInput && !storyDateInput.value) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      storyDateInput.value = `${yyyy}-${mm}-${dd}`;
+    }
+
     if (formStatus) formStatus.textContent = "";
     uploadModal.hidden = false;
     uploadModal.setAttribute("aria-hidden", "false");
@@ -561,6 +572,14 @@
 
   clearImageBtn?.addEventListener("click", () => {
     clearUploadedImage();
+    if (storyDateInput && !storyDateInput.value) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      storyDateInput.value = `${yyyy}-${mm}-${dd}`;
+    }
+
     if (formStatus) formStatus.textContent = "";
   });
 
@@ -571,6 +590,7 @@
     const title = document.getElementById("storyTitle")?.value.trim();
     const category = document.getElementById("storyCategory")?.value || "Đời thường";
     const author = document.getElementById("storyAuthor")?.value.trim();
+    const dateValue = storyDateInput?.value || "";
     const content = document.getElementById("storyContent")?.value.trim();
 
     if (!title || !author || !content) return;
@@ -604,6 +624,7 @@
           title,
           category,
           author,
+          date: dateValue,
           province,
           location: locationText,
           lat,
@@ -644,7 +665,7 @@
     modalCategory.textContent = story.category;
     const prov = resolveStoryProvince(story);
     const locDisplay = story.location && story.location !== prov ? `${story.location}, ${prov}` : prov || story.location || "Việt Nam";
-    modalInfo.textContent = `${locDisplay} · ${story.date}`;
+    modalInfo.textContent = `${locDisplay} · Chụp ngày ${story.date}`;
     modalTitle.textContent = story.title;
     modalText.textContent = story.content;
     modalAuthor.textContent = `Ghi lại bởi ${story.author}`;
@@ -692,15 +713,16 @@
     }
   });
 
-  // Filters & Search
-  filterButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      filterButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeFilter = btn.dataset.filter || "all";
-      renderStoriesList();
-    });
-  });
+  // Sidebar collapse / expand
+  const setSidebarCollapsed = (collapsed) => {
+    if (!workspaceEl) return;
+    workspaceEl.classList.toggle("sidebar-collapsed", collapsed);
+    if (expandSidebarBtn) expandSidebarBtn.hidden = !collapsed;
+    setTimeout(() => map.invalidateSize(), 260);
+  };
+
+  toggleSidebarBtn?.addEventListener("click", () => setSidebarCollapsed(true));
+  expandSidebarBtn?.addEventListener("click", () => setSidebarCollapsed(false));
 
   let searchDebounce = null;
   let remotePlaces = [];
