@@ -295,7 +295,7 @@ function renderDashboardHtml(stories, dbError = "") {
           ${dbError ? "Lỗi kết nối D1" : "D1 Đã kết nối"}
         </span>
         <a class="btn" href="/api/stories" target="_blank" rel="noopener">Xem JSON (/api/stories)</a>
-        <a class="btn btn-primary" href="https://aum-songnd.github.io/fl-me/" target="_blank" rel="noopener">Mở trang GitHub Pages</a>
+        <a class="btn btn-primary" href="https://aum-songnd.github.io/" target="_blank" rel="noopener">Mở trang GitHub Pages</a>
       </div>
     </div>
 
