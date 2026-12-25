@@ -802,10 +802,12 @@
     if (atMatch) {
       return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) };
     }
-    const plainMatch = raw.match(/^(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$/);
-    if (plainMatch) {
-      const lat = Number(plainMatch[1]);
-      const lng = Number(plainMatch[2]);
+    const dmsMatch = raw.match(/^(-?\d{1,2}(?:\.\d+)?)\s*°?\s*([NS])?\s*[,\s]+\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([EW])?$/i);
+    if (dmsMatch) {
+      let lat = Number(dmsMatch[1]);
+      let lng = Number(dmsMatch[3]);
+      if (dmsMatch[2]?.toUpperCase() === "S") lat = -Math.abs(lat);
+      if (dmsMatch[4]?.toUpperCase() === "W") lng = -Math.abs(lng);
       if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
         return { lat, lng };
       }
