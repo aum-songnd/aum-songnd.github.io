@@ -42,6 +42,7 @@ body {
 
 /* Topbar */
 .topbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,7 +50,7 @@ body {
   padding: 0.65rem 1.25rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  z-index: 20;
+  z-index: 1500;
 }
 
 .logo {

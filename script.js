@@ -765,24 +765,21 @@
       searchResults.appendChild(head);
 
       remotePlaces.forEach((place) => {
-        const shortName = place.display_name.split(",")[0];
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "search-result-item";
         const nameEl = document.createElement("span");
         nameEl.className = "search-result-name";
-        nameEl.textContent = `🔎 ${shortName}`;
+        nameEl.textContent = `🔎 ${place.name}`;
         const subEl = document.createElement("span");
         subEl.className = "search-result-sub";
-        subEl.textContent = place.display_name;
+        subEl.textContent = place.display;
         btn.append(nameEl, subEl);
         btn.addEventListener("click", () => {
-          const lat = Number(place.lat);
-          const lng = Number(place.lon);
-          const guessedProv = guessProvinceFromAddress(place.display_name);
+          const guessedProv = guessProvinceFromAddress(place.display);
           if (guessedProv) selectedProvince = guessedProv;
-          map.flyTo([lat, lng], 13, { duration: 0.8 });
-          setPendingPin(lat, lng, guessedProv, shortName);
+          map.flyTo([place.lat, place.lng], 13, { duration: 0.8 });
+          setPendingPin(place.lat, place.lng, guessedProv, place.name);
           refreshAll();
           searchResults.hidden = true;
         });
@@ -827,15 +824,41 @@
     searchResults.hidden = false;
   };
 
-  const fetchNominatimPlaces = async (query) => {
+  const fetchPhotonPlaces = async (query, autoSelectFirst = false) => {
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&accept-language=vi&limit=5&q=${encodeURIComponent(query)}`;
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query + " Việt Nam")}&limit=6`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
+      const features = Array.isArray(data.features) ? data.features : [];
+      const mapped = features
+        .filter((f) => !f.properties?.countrycode || f.properties.countrycode === "VN")
+        .map((f) => {
+          const p = f.properties || {};
+          const [lng, lat] = f.geometry?.coordinates || [];
+          const name = p.name || p.street || p.city || query;
+          const parts = [p.name, p.district, p.city || p.state, p.country].filter(Boolean);
+          return {
+            name,
+            display: [...new Set(parts)].join(", "),
+            lat: Number(lat),
+            lng: Number(lng)
+          };
+        })
+        .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+
       if (searchQuery.trim() === query) {
-        remotePlaces = Array.isArray(data) ? data : [];
+        remotePlaces = mapped;
         renderSearchDropdown(false);
+        if (autoSelectFirst && mapped.length) {
+          const first = mapped[0];
+          const guessedProv = guessProvinceFromAddress(first.display);
+          if (guessedProv) selectedProvince = guessedProv;
+          map.flyTo([first.lat, first.lng], 13, { duration: 0.8 });
+          setPendingPin(first.lat, first.lng, guessedProv, first.name);
+          refreshAll();
+          if (searchResults) searchResults.hidden = true;
+        }
       }
     } catch {
       renderSearchDropdown(false);
@@ -856,7 +879,7 @@
 
     if (trimmed.length >= 2) {
       renderSearchDropdown(true);
-      searchDebounce = setTimeout(() => fetchNominatimPlaces(trimmed), 380);
+      searchDebounce = setTimeout(() => fetchPhotonPlaces(trimmed, false), 320);
     } else {
       remotePlaces = [];
       renderSearchDropdown(false);
@@ -871,10 +894,32 @@
     if (e.key === "Enter") {
       e.preventDefault();
       const trimmed = searchQuery.trim();
-      if (trimmed.length >= 2) {
-        clearTimeout(searchDebounce);
-        fetchNominatimPlaces(trimmed);
+      if (!trimmed) return;
+      clearTimeout(searchDebounce);
+
+      const qNorm = normalizeText(trimmed);
+      const firstProv = provincesMeta.find((p) => normalizeText(`${p.name} ${p.sapNhap || ""}`).includes(qNorm));
+      if (firstProv && remotePlaces.length === 0) {
+        selectedProvince = firstProv.name;
+        map.flyTo([firstProv.lat, firstProv.lng], firstProv.type === "archipelago" ? 8 : 9, { duration: 0.7 });
+        setPendingPin(firstProv.lat, firstProv.lng, firstProv.name);
+        refreshAll();
+        if (searchResults) searchResults.hidden = true;
+        return;
       }
+
+      if (remotePlaces.length) {
+        const first = remotePlaces[0];
+        const guessedProv = guessProvinceFromAddress(first.display);
+        if (guessedProv) selectedProvince = guessedProv;
+        map.flyTo([first.lat, first.lng], 13, { duration: 0.8 });
+        setPendingPin(first.lat, first.lng, guessedProv, first.name);
+        refreshAll();
+        if (searchResults) searchResults.hidden = true;
+        return;
+      }
+
+      fetchPhotonPlaces(trimmed, true);
     }
   });
 
@@ -907,5 +952,5 @@
     }
   };
 
-  loadVietnamGeoJson().then(fetchStories);
+  Promise.all([loadVietnamGeoJson(), fetchStories()]);
 })();
