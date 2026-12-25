@@ -1,7 +1,7 @@
 (() => {
   // Dán URL Cloudflare Worker sau khi deploy (ví dụ: "https://fl-me-api.ten-cua-ban.workers.dev")
   // Để trống "" nếu muốn chạy tạm bằng dữ liệu mẫu + localStorage.
-  const API_URL = "";
+  const API_URL = "https://fl-me-api.nsong568.workers.dev";
 
   const DEFAULT_STORIES = [
     {

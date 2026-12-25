@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "fl-me-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "af6f73de-5344-4c31-9a0d-9aa01dafbc4c"
