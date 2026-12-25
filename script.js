@@ -3,8 +3,6 @@
   const STORAGE_KEY = "ke_bang_anh_vn_map_v1";
 
   const root = document.documentElement;
-  const themeToggle = document.getElementById("themeToggle");
-  const themeIcon = themeToggle?.querySelector(".theme-icon");
   const mapStatsEl = document.getElementById("mapStats");
   const searchBox = document.getElementById("searchBox");
   const searchInput = document.getElementById("searchInput");
@@ -16,7 +14,6 @@
   const selectedProvinceTitle = document.getElementById("selectedProvinceTitle");
   const clearProvinceBtn = document.getElementById("clearProvinceBtn");
   const pinHereBtn = document.getElementById("pinHereBtn");
-  const openUploadBtn = document.getElementById("openUploadBtn");
   const toggleTopbarBtn = document.getElementById("toggleTopbarBtn");
   const topbarEl = document.querySelector(".topbar");
   const resetViewBtn = document.getElementById("resetViewBtn");
@@ -68,14 +65,19 @@
   let currentGalleryImages = [];
   let currentGalleryIndex = 0;
 
-  // Initialize Leaflet Map centered on Vietnam (including Hoang Sa & Truong Sa)
+  // Initialize Leaflet Map restricted to Vietnam (including Hoang Sa & Truong Sa)
   const isMobile = window.innerWidth <= 900;
+  const vietnamBounds = L.latLngBounds([7.0, 101.5], [24.2, 118.2]);
   const map = L.map("vietnamMap", {
     center: isMobile ? [15.5, 109.2] : [15.8, 108.5],
     zoom: isMobile ? 5 : 6,
-    minZoom: 4,
-    maxZoom: 16
+    minZoom: isMobile ? 5 : 6,
+    maxZoom: 16,
+    maxBounds: vietnamBounds,
+    maxBoundsViscosity: 1.0
   });
+
+  root.setAttribute("data-theme", "light");
 
   const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors"
@@ -268,6 +270,19 @@
     });
   };
 
+  const parseVnDateMs = (vnDate) => {
+    const m = String(vnDate || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return 0;
+    return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  };
+
+  const sortStoriesByDateDesc = (arr) =>
+    [...arr].sort((a, b) => {
+      const diff = parseVnDateMs(b.date) - parseVnDateMs(a.date);
+      if (diff !== 0) return diff;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+
   const renderStoriesList = () => {
     if (!storiesList) return;
 
@@ -278,7 +293,7 @@
       clearProvinceBtn.hidden = !selectedProvince;
     }
 
-    let list = stories;
+    let list = sortStoriesByDateDesc(stories);
     if (selectedProvince) {
       list = list.filter((s) => resolveStoryProvince(s) === selectedProvince);
     }
@@ -571,13 +586,6 @@
     }
   });
 
-  openUploadBtn?.addEventListener("click", () => {
-    if (pendingCoords) {
-      openUploadModal(pendingCoords.province, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
-    } else {
-      openUploadModal(selectedProvince);
-    }
-  });
   pinHereBtn?.addEventListener("click", () => {
     if (pendingCoords) {
       openUploadModal(pendingCoords.province || selectedProvince, pendingCoords.lat, pendingCoords.lng, pendingCoords.placeLabel);
