@@ -977,7 +977,9 @@
         subEl.textContent = place.display;
         btn.append(nameEl, subEl);
         btn.addEventListener("click", () => {
-          const guessedProv = guessProvinceFromAddress(place.display);
+          const guessedProv =
+            findProvinceByLatLng(place.lat, place.lng) ||
+            guessProvinceFromAddress(`${place.name} ${place.display}`);
           if (guessedProv) selectedProvince = guessedProv;
           map.flyTo([place.lat, place.lng], 13, { duration: 0.8 });
           setPendingPin(place.lat, place.lng, guessedProv, place.name);
