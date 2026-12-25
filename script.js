@@ -65,16 +65,13 @@
   let currentGalleryImages = [];
   let currentGalleryIndex = 0;
 
-  // Initialize Leaflet Map restricted to Vietnam (including Hoang Sa & Truong Sa)
+  // Initialize Leaflet Map centered on Vietnam (including Hoang Sa & Truong Sa)
   const isMobile = window.innerWidth <= 900;
-  const vietnamBounds = L.latLngBounds([7.0, 101.5], [24.2, 118.2]);
   const map = L.map("vietnamMap", {
     center: isMobile ? [15.5, 109.2] : [15.8, 108.5],
     zoom: isMobile ? 5 : 6,
-    minZoom: isMobile ? 5 : 6,
-    maxZoom: 16,
-    maxBounds: vietnamBounds,
-    maxBoundsViscosity: 1.0
+    minZoom: 4,
+    maxZoom: 16
   });
 
   root.setAttribute("data-theme", "light");
