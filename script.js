@@ -66,10 +66,11 @@
   let currentGalleryIndex = 0;
 
   // Initialize Leaflet Map centered on Vietnam (including Hoang Sa & Truong Sa)
+  const isMobile = window.innerWidth <= 900;
   const map = L.map("vietnamMap", {
-    center: [15.8, 108.5],
-    zoom: 6,
-    minZoom: 5,
+    center: isMobile ? [15.5, 109.2] : [15.8, 108.5],
+    zoom: isMobile ? 5 : 6,
+    minZoom: 4,
     maxZoom: 16
   });
 
@@ -467,7 +468,8 @@
   resetViewBtn?.addEventListener("click", (e) => {
     e.preventDefault();
     selectedProvince = "";
-    map.flyTo([15.8, 108.5], 6, { duration: 0.7 });
+    const mobile = window.innerWidth <= 900;
+    map.flyTo(mobile ? [15.5, 109.2] : [15.8, 108.5], mobile ? 5 : 6, { duration: 0.7 });
     refreshAll();
   });
 
