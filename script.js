@@ -147,6 +147,7 @@
   let activeFilter = "all";
   let searchQuery = "";
   let uploadedImageDataUrl = "";
+  let imageCompressionPromise = null;
   let currentModalStory = null;
 
   const compressImageFile = (file) =>
@@ -181,6 +182,7 @@
 
   const clearUploadedImage = () => {
     uploadedImageDataUrl = "";
+    imageCompressionPromise = null;
     if (storyImageFile) storyImageFile.value = "";
     if (imagePreview) imagePreview.src = "";
     if (imagePreviewWrap) imagePreviewWrap.hidden = true;
@@ -194,7 +196,8 @@
     }
     try {
       if (formStatus) formStatus.textContent = "Đang nén ảnh...";
-      const compressed = await compressImageFile(file);
+      imageCompressionPromise = compressImageFile(file);
+      const compressed = await imageCompressionPromise;
       uploadedImageDataUrl = compressed;
       if (imagePreview) imagePreview.src = compressed;
       if (imagePreviewWrap) imagePreviewWrap.hidden = false;
@@ -202,6 +205,8 @@
     } catch (err) {
       clearUploadedImage();
       if (formStatus) formStatus.textContent = err.message || "Không thể xử lý ảnh.";
+    } finally {
+      imageCompressionPromise = null;
     }
   });
 
@@ -399,7 +404,6 @@
     const category = document.getElementById("storyCategory")?.value || "Đời thường";
     const author = document.getElementById("storyAuthor")?.value.trim();
     const location = document.getElementById("storyLocation")?.value.trim() || "Việt Nam";
-    const imageInput = uploadedImageDataUrl || document.getElementById("storyImage")?.value.trim();
     const content = document.getElementById("storyContent")?.value.trim();
 
     if (!title || !author || !content) return;
@@ -409,6 +413,19 @@
     if (formStatus) formStatus.textContent = "Đang lưu câu chuyện...";
 
     try {
+      if (imageCompressionPromise) {
+        await imageCompressionPromise;
+      }
+
+      const imageUrlValue = document.getElementById("storyImage")?.value.trim() || "";
+      if (storyImageFile?.files?.length && !uploadedImageDataUrl) {
+        throw new Error("Ảnh bạn chọn chưa xử lý xong hoặc không hợp lệ. Vui lòng chọn lại ảnh.");
+      }
+      if (!uploadedImageDataUrl && imageUrlValue && !/^https?:\/\//i.test(imageUrlValue)) {
+        throw new Error("Link ảnh phải bắt đầu bằng http:// hoặc https://");
+      }
+      const imageInput = uploadedImageDataUrl || imageUrlValue;
+
       let createdStory = null;
 
       if (API_URL) {

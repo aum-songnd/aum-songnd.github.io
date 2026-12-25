@@ -442,14 +442,14 @@ export default {
 
         const isHttpImage = /^https?:\/\//i.test(rawImage);
         const isDataImage = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawImage);
+        if (rawImage && !isHttpImage && !isDataImage) {
+          return jsonResponse({ error: "Định dạng ảnh không hợp lệ (chỉ hỗ trợ link http/https hoặc ảnh tải lên)." }, 400);
+        }
         if (isDataImage && rawImage.length > 700000) {
           return jsonResponse({ error: "Ảnh quá lớn sau khi nén. Vui lòng chọn ảnh nhỏ hơn." }, 413);
         }
 
-        const image =
-          rawImage && (isHttpImage || isDataImage)
-            ? rawImage
-            : `https://picsum.photos/seed/story-${Date.now()}/800/560`;
+        const image = rawImage || `https://picsum.photos/seed/story-${Date.now()}/800/560`;
         const date = formatToday();
 
         const result = await env.DB.prepare(
