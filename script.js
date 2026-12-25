@@ -102,21 +102,6 @@
     )
   ]).addTo(map);
 
-  const applyTheme = (theme) => {
-    root.setAttribute("data-theme", theme);
-    if (themeIcon) themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
-  };
-
-  const savedTheme = localStorage.getItem("theme");
-  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
-
-  themeToggle?.addEventListener("click", () => {
-    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(next);
-    localStorage.setItem("theme", next);
-  });
-
   let geoJsonLayer = null;
   const markersLayer = L.layerGroup().addTo(map);
   const draftPinLayer = L.layerGroup().addTo(map);
