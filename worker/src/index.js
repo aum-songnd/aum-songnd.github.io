@@ -2,7 +2,7 @@ const ALLOWED_CATEGORIES = new Set(["Đời thường", "Hành trình", "Con ng�
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
@@ -58,6 +58,7 @@ function renderDashboardHtml(stories, dbError = "") {
           <td>${escapeHtml(story.author)}</td>
           <td>${escapeHtml(story.location)}</td>
           <td class="mono">${escapeHtml(story.date)}</td>
+          <td><button class="btn btn-danger" onclick="deleteStory(${Number(story.id)})">Xóa</button></td>
         </tr>
       `;
     })
@@ -130,6 +131,14 @@ function renderDashboardHtml(stories, dbError = "") {
       cursor: pointer;
     }
     .btn:hover { border-color: var(--accent); }
+    .btn-danger {
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .btn-danger:hover { border-color: var(--red); background: rgba(239, 68, 68, 0.24); }
     .btn-primary {
       background: var(--accent);
       color: #111827;
@@ -325,6 +334,7 @@ function renderDashboardHtml(stories, dbError = "") {
                     <th>Tác giả</th>
                     <th>Địa điểm</th>
                     <th>Ngày</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -356,6 +366,21 @@ function renderDashboardHtml(stories, dbError = "") {
         out.textContent = "Lỗi: " + err.message;
       }
     });
+
+    async function deleteStory(id) {
+      if (!confirm("Bạn chắc chắn muốn xóa bài viết #" + id + " khỏi D1?")) return;
+      try {
+        const res = await fetch("/api/stories/" + id, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || "Không thể xóa bài viết.");
+          return;
+        }
+        location.reload();
+      } catch (err) {
+        alert("Lỗi kết nối: " + err.message);
+      }
+    }
   </script>
 </body>
 </html>`;
@@ -415,8 +440,14 @@ export default {
           return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề, tác giả và nội dung." }, 400);
         }
 
+        const isHttpImage = /^https?:\/\//i.test(rawImage);
+        const isDataImage = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawImage);
+        if (isDataImage && rawImage.length > 700000) {
+          return jsonResponse({ error: "Ảnh quá lớn sau khi nén. Vui lòng chọn ảnh nhỏ hơn." }, 413);
+        }
+
         const image =
-          rawImage && /^https?:\/\//i.test(rawImage)
+          rawImage && (isHttpImage || isDataImage)
             ? rawImage
             : `https://picsum.photos/seed/story-${Date.now()}/800/560`;
         const date = formatToday();
@@ -430,6 +461,22 @@ export default {
         return jsonResponse({ story: result }, 201);
       } catch (err) {
         return jsonResponse({ error: "Dữ liệu gửi lên không hợp lệ" }, 400);
+      }
+    }
+
+    const deleteMatch = url.pathname.match(/^\/api\/stories\/(\d+)$/);
+    if (deleteMatch && request.method === "DELETE") {
+      try {
+        const id = Number(deleteMatch[1]);
+        const result = await env.DB.prepare("DELETE FROM stories WHERE id = ?")
+          .bind(id)
+          .run();
+        if (!result.meta?.changes) {
+          return jsonResponse({ error: "Không tìm thấy câu chuyện để xóa" }, 404);
+        }
+        return jsonResponse({ deleted: true, id });
+      } catch (err) {
+        return jsonResponse({ error: "Không thể xóa câu chuyện" }, 500);
       }
     }
 

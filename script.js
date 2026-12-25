@@ -94,6 +94,12 @@
   const modalTitle = document.getElementById("modalTitle");
   const modalText = document.getElementById("modalText");
   const modalAuthor = document.getElementById("modalAuthor");
+  const modalDeleteBtn = document.getElementById("modalDeleteBtn");
+  const searchInput = document.getElementById("searchInput");
+  const storyImageFile = document.getElementById("storyImageFile");
+  const imagePreviewWrap = document.getElementById("imagePreviewWrap");
+  const imagePreview = document.getElementById("imagePreview");
+  const clearImageBtn = document.getElementById("clearImageBtn");
 
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
@@ -139,6 +145,70 @@
 
   let stories = loadLocalStories();
   let activeFilter = "all";
+  let searchQuery = "";
+  let uploadedImageDataUrl = "";
+  let currentModalStory = null;
+
+  const compressImageFile = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Không thể đọc file ảnh."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("File không phải định dạng ảnh hợp lệ."));
+        img.onload = () => {
+          const maxWidth = 1000;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Trình duyệt không hỗ trợ xử lý ảnh."));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let dataUrl = canvas.toDataURL("image/webp", 0.78);
+          if (!dataUrl.startsWith("data:image/webp")) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          }
+          resolve(dataUrl);
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const clearUploadedImage = () => {
+    uploadedImageDataUrl = "";
+    if (storyImageFile) storyImageFile.value = "";
+    if (imagePreview) imagePreview.src = "";
+    if (imagePreviewWrap) imagePreviewWrap.hidden = true;
+  };
+
+  storyImageFile?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      clearUploadedImage();
+      return;
+    }
+    try {
+      if (formStatus) formStatus.textContent = "Đang nén ảnh...";
+      const compressed = await compressImageFile(file);
+      uploadedImageDataUrl = compressed;
+      if (imagePreview) imagePreview.src = compressed;
+      if (imagePreviewWrap) imagePreviewWrap.hidden = false;
+      if (formStatus) formStatus.textContent = "Ảnh đã sẵn sàng để đăng.";
+    } catch (err) {
+      clearUploadedImage();
+      if (formStatus) formStatus.textContent = err.message || "Không thể xử lý ảnh.";
+    }
+  });
+
+  clearImageBtn?.addEventListener("click", () => {
+    clearUploadedImage();
+    if (formStatus) formStatus.textContent = "";
+  });
 
   const createExcerpt = (text) => {
     const clean = text.replace(/\s+/g, " ").trim();
@@ -147,6 +217,7 @@
 
   const openModal = (story) => {
     if (!modal) return;
+    currentModalStory = story;
     modalImage.src = story.image;
     modalImage.alt = story.title;
     modalCategory.textContent = story.category;
@@ -161,6 +232,7 @@
 
   const closeModal = () => {
     if (!modal) return;
+    currentModalStory = null;
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
@@ -180,12 +252,31 @@
       storyCountEl.textContent = String(stories.length);
     }
 
-    const filtered =
+    const byCategory =
       activeFilter === "all"
         ? stories
         : stories.filter((s) => s.category === activeFilter);
 
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? byCategory.filter((s) =>
+          [s.title, s.author, s.location, s.content, s.category]
+            .join(" ")
+            .toLowerCase()
+            .includes(q)
+        )
+      : byCategory;
+
     storiesGrid.innerHTML = "";
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.style.gridColumn = "1 / -1";
+      empty.style.textAlign = "center";
+      empty.style.color = "var(--text-muted)";
+      empty.textContent = "Không tìm thấy câu chuyện phù hợp.";
+      storiesGrid.appendChild(empty);
+      return;
+    }
     filtered.forEach((story) => {
       const card = document.createElement("article");
       card.className = "story-card";
@@ -268,13 +359,47 @@
     });
   });
 
+  searchInput?.addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    renderStories();
+  });
+
+  modalDeleteBtn?.addEventListener("click", async () => {
+    if (!currentModalStory) return;
+    const target = currentModalStory;
+    if (!confirm(`Bạn chắc chắn muốn xóa câu chuyện "${target.title}"?`)) return;
+
+    modalDeleteBtn.disabled = true;
+    try {
+      if (API_URL) {
+        const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(target.id)}`, {
+          method: "DELETE"
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Không thể xóa câu chuyện.");
+        }
+      }
+      stories = stories.filter((s) => String(s.id) !== String(target.id));
+      if (!API_URL) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));
+      }
+      closeModal();
+      renderStories();
+    } catch (err) {
+      alert(err.message || "Có lỗi khi xóa câu chuyện.");
+    } finally {
+      modalDeleteBtn.disabled = false;
+    }
+  });
+
   storyForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const title = document.getElementById("storyTitle")?.value.trim();
     const category = document.getElementById("storyCategory")?.value || "Đời thường";
     const author = document.getElementById("storyAuthor")?.value.trim();
     const location = document.getElementById("storyLocation")?.value.trim() || "Việt Nam";
-    const imageInput = document.getElementById("storyImage")?.value.trim();
+    const imageInput = uploadedImageDataUrl || document.getElementById("storyImage")?.value.trim();
     const content = document.getElementById("storyContent")?.value.trim();
 
     if (!title || !author || !content) return;
@@ -327,6 +452,7 @@
       filterButtons.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
       renderStories();
       storyForm.reset();
+      clearUploadedImage();
 
       if (formStatus) {
         formStatus.textContent = "Đã đăng câu chuyện mới vào thư viện!";

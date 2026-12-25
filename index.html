@@ -95,6 +95,10 @@
           <button class="filter-btn" data-filter="Thiên nhiên">Thiên nhiên</button>
         </div>
 
+        <div class="search-wrap">
+          <input type="search" id="searchInput" class="search-input" placeholder="Tìm theo tiêu đề, tác giả, địa điểm hoặc nội dung..." aria-label="Tìm kiếm câu chuyện" />
+        </div>
+
         <div class="stories-grid" id="storiesGrid"></div>
       </div>
     </section>
@@ -167,8 +171,16 @@
           </div>
 
           <div class="field">
-            <label for="storyImage">Link hình ảnh (tùy chọn — để trống sẽ tự chọn ảnh minh họa)</label>
-            <input type="url" id="storyImage" placeholder="https://..." />
+            <label for="storyImageFile">Hình ảnh (tải ảnh từ máy hoặc dán link)</label>
+            <div class="upload-box">
+              <input type="file" id="storyImageFile" accept="image/*" />
+              <span class="upload-hint">Tự động nén nhẹ để lưu trực tiếp vào D1</span>
+            </div>
+            <div id="imagePreviewWrap" class="image-preview-wrap" hidden>
+              <img id="imagePreview" class="image-preview" src="" alt="Xem trước ảnh" />
+              <button type="button" id="clearImageBtn" class="btn-ghost-sm">Bỏ ảnh đã chọn</button>
+            </div>
+            <input type="url" id="storyImage" placeholder="Hoặc dán link ảnh https://... (để trống sẽ tự chọn ảnh minh họa)" />
           </div>
 
           <div class="field">
@@ -196,7 +208,10 @@
         </div>
         <h2 id="modalTitle"></h2>
         <p id="modalText" class="modal-text"></p>
-        <div id="modalAuthor" class="modal-author"></div>
+        <div class="modal-footer">
+          <div id="modalAuthor" class="modal-author"></div>
+          <button type="button" id="modalDeleteBtn" class="btn-danger-outline">Xóa bài viết</button>
+        </div>
       </div>
     </article>
   </div>
