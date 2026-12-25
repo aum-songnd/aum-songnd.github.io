@@ -863,12 +863,14 @@
   modalDeleteBtn?.addEventListener("click", async () => {
     if (!currentModalStory) return;
     const target = currentModalStory;
-    if (!confirm(`Bạn chắc chắn muốn xóa bài viết "${target.title}"?`)) return;
+    const password = prompt(`Nhập mật khẩu để xóa bài viết "${target.title}":`);
+    if (password === null) return;
 
     modalDeleteBtn.disabled = true;
     try {
       const res = await fetch(`${API_URL.replace(/\/$/, "")}/api/stories/${encodeURIComponent(target.id)}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: { "X-Delete-Password": password }
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

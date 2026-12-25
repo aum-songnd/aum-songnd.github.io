@@ -3,7 +3,7 @@ const ALLOWED_CATEGORIES = new Set(["Đời thường", "Hành trình", "Con ng�
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type, X-Delete-Password"
 };
 
 function jsonResponse(data, status = 200) {
@@ -368,9 +368,13 @@ function renderDashboardHtml(stories, dbError = "") {
     });
 
     async function deleteStory(id) {
-      if (!confirm("Bạn chắc chắn muốn xóa bài viết #" + id + " khỏi D1?")) return;
+      const password = prompt("Nhập mật khẩu để xóa bài viết #" + id + ":");
+      if (password === null) return;
       try {
-        const res = await fetch("/api/stories/" + id, { method: "DELETE" });
+        const res = await fetch("/api/stories/" + id, {
+          method: "DELETE",
+          headers: { "X-Delete-Password": password }
+        });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           alert(data.error || "Không thể xóa bài viết.");
@@ -575,6 +579,11 @@ function normalizeStoryRow(row) {
 
     if (itemMatch && request.method === "DELETE") {
       try {
+        const providedPassword = request.headers.get("X-Delete-Password") || "";
+        if (!env.DELETE_PASSWORD || providedPassword !== env.DELETE_PASSWORD) {
+          return jsonResponse({ error: "Mật khẩu xóa không đúng." }, 403);
+        }
+
         const id = Number(itemMatch[1]);
         const result = await env.DB.prepare("DELETE FROM stories WHERE id = ?")
           .bind(id)
