@@ -796,30 +796,91 @@
     searchResults.hidden = false;
   };
 
+  const parseCoordsOrMapsUrl = (text) => {
+    const raw = String(text || "").trim();
+    const atMatch = raw.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+    if (atMatch) {
+      return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) };
+    }
+    const plainMatch = raw.match(/^(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$/);
+    if (plainMatch) {
+      const lat = Number(plainMatch[1]);
+      const lng = Number(plainMatch[2]);
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return { lat, lng };
+      }
+    }
+    return null;
+  };
+
+  const fetchArcGisFallback = async (query) => {
+    try {
+      const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(query)}&countryCode=VNM&f=json&maxLocations=6`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const list = Array.isArray(data.candidates) ? data.candidates : [];
+      return list
+        .map((c) => ({
+          name: c.address.split(",")[0] || c.address,
+          display: c.address,
+          lat: Number(c.location?.y),
+          lng: Number(c.location?.x)
+        }))
+        .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+    } catch {
+      return [];
+    }
+  };
+
   const fetchPhotonPlaces = async (query, autoSelectIfSingle = false) => {
     try {
+      const parsedCoords = parseCoordsOrMapsUrl(query);
+      if (parsedCoords) {
+        const place = {
+          name: `Tọa độ ${parsedCoords.lat.toFixed(4)}, ${parsedCoords.lng.toFixed(4)}`,
+          display: `${parsedCoords.lat.toFixed(5)}, ${parsedCoords.lng.toFixed(5)}`,
+          lat: parsedCoords.lat,
+          lng: parsedCoords.lng
+        };
+        remotePlaces = [place];
+        renderSearchDropdown(false);
+        if (autoSelectIfSingle) {
+          map.flyTo([place.lat, place.lng], 15, { duration: 0.8 });
+          setPendingPin(place.lat, place.lng, selectedProvince || "");
+          if (searchResults) searchResults.hidden = true;
+        }
+        return;
+      }
+
       const center = map.getCenter();
       const bias = map.getZoom() >= 9 ? `&lat=${center.lat.toFixed(4)}&lon=${center.lng.toFixed(4)}` : "";
       const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&bbox=102.1,8.1,117.8,23.4&limit=8${bias}`;
       const res = await fetch(url);
-      if (!res.ok) return;
-      const data = await res.json();
-      const features = Array.isArray(data.features) ? data.features : [];
-      const mapped = features
-        .filter((f) => !f.properties?.countrycode || f.properties.countrycode === "VN")
-        .map((f) => {
-          const p = f.properties || {};
-          const [lng, lat] = f.geometry?.coordinates || [];
-          const name = p.name || p.street || p.city || query;
-          const parts = [p.street, p.district, p.city || p.state, p.country].filter(Boolean);
-          return {
-            name,
-            display: [...new Set(parts)].join(", ") || p.name || "",
-            lat: Number(lat),
-            lng: Number(lng)
-          };
-        })
-        .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+      let mapped = [];
+      if (res.ok) {
+        const data = await res.json();
+        const features = Array.isArray(data.features) ? data.features : [];
+        mapped = features
+          .filter((f) => !f.properties?.countrycode || f.properties.countrycode === "VN")
+          .map((f) => {
+            const p = f.properties || {};
+            const [lng, lat] = f.geometry?.coordinates || [];
+            const name = p.name || p.street || p.city || query;
+            const parts = [p.street, p.district, p.city || p.state, p.country].filter(Boolean);
+            return {
+              name,
+              display: [...new Set(parts)].join(", ") || p.name || "",
+              lat: Number(lat),
+              lng: Number(lng)
+            };
+          })
+          .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+      }
+
+      if (mapped.length === 0) {
+        mapped = await fetchArcGisFallback(query);
+      }
 
       if (searchQuery.trim() === query) {
         remotePlaces = mapped;
