@@ -908,6 +908,13 @@
     setTimeout(() => map.invalidateSize(), 150);
   });
 
+  if (isMobile) {
+    setSidebarCollapsed(true);
+    if (topbarEl) topbarEl.classList.add("topbar-collapsed");
+    if (toggleTopbarBtn) toggleTopbarBtn.textContent = "▼";
+    setTimeout(() => map.invalidateSize(), 150);
+  }
+
   let searchDebounce = null;
   let remotePlaces = [];
 
