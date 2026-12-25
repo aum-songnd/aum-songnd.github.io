@@ -19,12 +19,6 @@
   const openUploadBtn = document.getElementById("openUploadBtn");
   const resetViewBtn = document.getElementById("resetViewBtn");
 
-  // Jump buttons
-  const jumpAllBtn = document.getElementById("jumpAllBtn");
-  const jumpHoangSaBtn = document.getElementById("jumpHoangSaBtn");
-  const jumpTruongSaBtn = document.getElementById("jumpTruongSaBtn");
-  const toggleSatelliteBtn = document.getElementById("toggleSatelliteBtn");
-
   // Upload modal
   const uploadModal = document.getElementById("uploadModal");
   const uploadBackdrop = document.getElementById("uploadBackdrop");
@@ -95,27 +89,6 @@
       { pane: "archipelagoMaskPane", stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false }
     )
   ]).addTo(map);
-
-  const satelliteLayer = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri" }
-  );
-
-  let isSatellite = false;
-  toggleSatelliteBtn?.addEventListener("click", () => {
-    isSatellite = !isSatellite;
-    if (isSatellite) {
-      if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
-      if (map.hasLayer(archipelagoMaskLayer)) map.removeLayer(archipelagoMaskLayer);
-      satelliteLayer.addTo(map);
-      toggleSatelliteBtn.textContent = "Bản đồ";
-    } else {
-      if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
-      osmLayer.addTo(map);
-      archipelagoMaskLayer.addTo(map);
-      toggleSatelliteBtn.textContent = "Vệ tinh";
-    }
-  });
 
   const applyTheme = (theme) => {
     root.setAttribute("data-theme", theme);
@@ -408,29 +381,6 @@
 
   map.on("click", (e) => {
     setPendingPin(e.latlng.lat, e.latlng.lng, selectedProvince || "");
-  });
-
-  // Quick jumps
-  jumpAllBtn?.addEventListener("click", () => {
-    selectedProvince = "";
-    map.flyTo([15.8, 108.5], 6, { duration: 0.7 });
-    refreshAll();
-  });
-
-  jumpHoangSaBtn?.addEventListener("click", () => {
-    const hs = provinceCenterMap.get("Quần đảo Hoàng Sa") || { lat: 16.5, lng: 112.0 };
-    selectedProvince = "Quần đảo Hoàng Sa";
-    map.flyTo([hs.lat, hs.lng], 8, { duration: 0.7 });
-    setPendingPin(hs.lat, hs.lng, "Quần đảo Hoàng Sa");
-    refreshAll();
-  });
-
-  jumpTruongSaBtn?.addEventListener("click", () => {
-    const ts = provinceCenterMap.get("Quần đảo Trường Sa") || { lat: 9.8, lng: 114.2 };
-    selectedProvince = "Quần đảo Trường Sa";
-    map.flyTo([ts.lat, ts.lng], 7, { duration: 0.7 });
-    setPendingPin(ts.lat, ts.lng, "Quần đảo Trường Sa");
-    refreshAll();
   });
 
   clearProvinceBtn?.addEventListener("click", () => {
