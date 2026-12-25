@@ -17,6 +17,8 @@
   const clearProvinceBtn = document.getElementById("clearProvinceBtn");
   const pinHereBtn = document.getElementById("pinHereBtn");
   const openUploadBtn = document.getElementById("openUploadBtn");
+  const toggleTopbarBtn = document.getElementById("toggleTopbarBtn");
+  const topbarEl = document.querySelector(".topbar");
   const resetViewBtn = document.getElementById("resetViewBtn");
 
   // Upload modal
@@ -904,6 +906,13 @@
 
   toggleSidebarBtn?.addEventListener("click", () => setSidebarCollapsed(true));
   expandSidebarBtn?.addEventListener("click", () => setSidebarCollapsed(false));
+
+  toggleTopbarBtn?.addEventListener("click", () => {
+    if (!topbarEl) return;
+    const collapsed = topbarEl.classList.toggle("topbar-collapsed");
+    toggleTopbarBtn.textContent = collapsed ? "▼" : "▲";
+    setTimeout(() => map.invalidateSize(), 150);
+  });
 
   let searchDebounce = null;
   let remotePlaces = [];
