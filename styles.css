@@ -147,7 +147,8 @@ body {
   height: 100%;
 }
 
-[data-theme="dark"] .leaflet-tile-pane {
+[data-theme="dark"] .leaflet-tile-pane,
+[data-theme="dark"] .leaflet-archipelagoMaskPane-pane {
   filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
 }
 

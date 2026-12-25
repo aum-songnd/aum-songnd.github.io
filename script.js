@@ -66,10 +66,31 @@
     maxZoom: 16
   });
 
-  const osmLayer = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri" }
-  ).addTo(map);
+  const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+
+  // Seamless ocean-colored mask over Hoang Sa & Truong Sa to hide foreign OSM labels
+  map.createPane("archipelagoMaskPane");
+  map.getPane("archipelagoMaskPane").style.zIndex = 250;
+  map.getPane("archipelagoMaskPane").style.pointerEvents = "none";
+
+  const archipelagoMaskLayer = L.layerGroup([
+    L.rectangle(
+      [
+        [15.5, 110.8],
+        [17.4, 113.3]
+      ],
+      { pane: "archipelagoMaskPane", stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false }
+    ),
+    L.rectangle(
+      [
+        [7.2, 111.0],
+        [12.1, 117.5]
+      ],
+      { pane: "archipelagoMaskPane", stroke: false, fillColor: "#aad3df", fillOpacity: 1, interactive: false }
+    )
+  ]).addTo(map);
 
   const satelliteLayer = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -81,11 +102,13 @@
     isSatellite = !isSatellite;
     if (isSatellite) {
       if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+      if (map.hasLayer(archipelagoMaskLayer)) map.removeLayer(archipelagoMaskLayer);
       satelliteLayer.addTo(map);
       toggleSatelliteBtn.textContent = "Bản đồ";
     } else {
       if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
       osmLayer.addTo(map);
+      archipelagoMaskLayer.addTo(map);
       toggleSatelliteBtn.textContent = "Vệ tinh";
     }
   });
