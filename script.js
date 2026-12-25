@@ -824,9 +824,11 @@
     searchResults.hidden = false;
   };
 
-  const fetchPhotonPlaces = async (query, autoSelectFirst = false) => {
+  const fetchPhotonPlaces = async (query, autoSelectIfSingle = false) => {
     try {
-      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query + " Việt Nam")}&limit=6`;
+      const center = map.getCenter();
+      const bias = map.getZoom() >= 9 ? `&lat=${center.lat.toFixed(4)}&lon=${center.lng.toFixed(4)}` : "";
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&bbox=102.1,8.1,117.8,23.4&limit=8${bias}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
@@ -837,10 +839,10 @@
           const p = f.properties || {};
           const [lng, lat] = f.geometry?.coordinates || [];
           const name = p.name || p.street || p.city || query;
-          const parts = [p.name, p.district, p.city || p.state, p.country].filter(Boolean);
+          const parts = [p.street, p.district, p.city || p.state, p.country].filter(Boolean);
           return {
             name,
-            display: [...new Set(parts)].join(", "),
+            display: [...new Set(parts)].join(", ") || p.name || "",
             lat: Number(lat),
             lng: Number(lng)
           };
@@ -850,11 +852,11 @@
       if (searchQuery.trim() === query) {
         remotePlaces = mapped;
         renderSearchDropdown(false);
-        if (autoSelectFirst && mapped.length) {
+        if (autoSelectIfSingle && mapped.length === 1) {
           const first = mapped[0];
           const guessedProv = guessProvinceFromAddress(first.display);
           if (guessedProv) selectedProvince = guessedProv;
-          map.flyTo([first.lat, first.lng], 13, { duration: 0.8 });
+          map.flyTo([first.lat, first.lng], 14, { duration: 0.8 });
           setPendingPin(first.lat, first.lng, guessedProv, first.name);
           refreshAll();
           if (searchResults) searchResults.hidden = true;
@@ -896,29 +898,7 @@
       const trimmed = searchQuery.trim();
       if (!trimmed) return;
       clearTimeout(searchDebounce);
-
-      const qNorm = normalizeText(trimmed);
-      const firstProv = provincesMeta.find((p) => normalizeText(`${p.name} ${p.sapNhap || ""}`).includes(qNorm));
-      if (firstProv && remotePlaces.length === 0) {
-        selectedProvince = firstProv.name;
-        map.flyTo([firstProv.lat, firstProv.lng], firstProv.type === "archipelago" ? 8 : 9, { duration: 0.7 });
-        setPendingPin(firstProv.lat, firstProv.lng, firstProv.name);
-        refreshAll();
-        if (searchResults) searchResults.hidden = true;
-        return;
-      }
-
-      if (remotePlaces.length) {
-        const first = remotePlaces[0];
-        const guessedProv = guessProvinceFromAddress(first.display);
-        if (guessedProv) selectedProvince = guessedProv;
-        map.flyTo([first.lat, first.lng], 13, { duration: 0.8 });
-        setPendingPin(first.lat, first.lng, guessedProv, first.name);
-        refreshAll();
-        if (searchResults) searchResults.hidden = true;
-        return;
-      }
-
+      renderSearchDropdown(true);
       fetchPhotonPlaces(trimmed, true);
     }
   });
