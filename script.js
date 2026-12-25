@@ -38,14 +38,13 @@
   const modalBackdrop = document.getElementById("modalBackdrop");
   const modalClose = document.getElementById("modalClose");
   const modalImage = document.getElementById("modalImage");
-  const modalCategory = document.getElementById("modalCategory");
   const modalInfo = document.getElementById("modalInfo");
   const modalTitle = document.getElementById("modalTitle");
   const modalText = document.getElementById("modalText");
-  const modalAuthor = document.getElementById("modalAuthor");
   const modalDeleteBtn = document.getElementById("modalDeleteBtn");
 
   let stories = [];
+  let geoFeatures = [];
   let provincesMeta = []; // [{ name, type, note, lat, lng }]
   let provinceCenterMap = new Map();
   let selectedProvince = "";
@@ -107,6 +106,62 @@
   let geoJsonLayer = null;
   const markersLayer = L.layerGroup().addTo(map);
   const draftPinLayer = L.layerGroup().addTo(map);
+
+  const pointInRing = (lng, lat, ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const intersect = (yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  const pointInPolygon = (lng, lat, rings) => {
+    if (!rings.length || !pointInRing(lng, lat, rings[0])) return false;
+    for (let i = 1; i < rings.length; i++) {
+      if (pointInRing(lng, lat, rings[i])) return false;
+    }
+    return true;
+  };
+
+  const findProvinceByLatLng = (lat, lng) => {
+    for (const f of geoFeatures) {
+      const g = f.geometry;
+      if (!g) continue;
+      if (g.type === "Polygon" && pointInPolygon(lng, lat, g.coordinates)) {
+        return f.properties.name;
+      }
+      if (g.type === "MultiPolygon") {
+        for (const poly of g.coordinates) {
+          if (pointInPolygon(lng, lat, poly)) return f.properties.name;
+        }
+      }
+    }
+
+    let bestName = "";
+    let bestDistSq = 0.35 * 0.35;
+    for (const f of geoFeatures) {
+      const g = f.geometry;
+      if (!g) continue;
+      const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+      for (const poly of polys) {
+        for (const ring of poly) {
+          for (const pt of ring) {
+            const dx = pt[0] - lng;
+            const dy = pt[1] - lat;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              bestName = f.properties.name;
+            }
+          }
+        }
+      }
+    }
+    return bestName;
+  };
 
   const normalizeText = (s) =>
     String(s || "")
@@ -245,12 +300,10 @@
 
       const meta = document.createElement("div");
       meta.className = "story-item-meta";
-      const tag = document.createElement("span");
-      tag.className = "story-tag";
-      tag.textContent = story.category;
       const place = document.createElement("span");
+      place.className = "story-tag";
       place.textContent = resolveStoryProvince(story) || story.location || "Việt Nam";
-      meta.append(tag, place);
+      meta.append(place);
 
       const title = document.createElement("div");
       title.className = "story-item-title";
@@ -323,7 +376,8 @@
       const res = await fetch("./vietnam-provinces.geojson");
       const geo = await res.json();
 
-      provincesMeta = geo.features.map((f) => f.properties);
+      geoFeatures = geo.features || [];
+      provincesMeta = geoFeatures.map((f) => f.properties);
       provincesMeta.forEach((p) => {
         if (!provinceCenterMap.has(p.name)) {
           provinceCenterMap.set(p.name, { lat: p.lat, lng: p.lng });
@@ -382,7 +436,10 @@
   };
 
   map.on("click", (e) => {
-    setPendingPin(e.latlng.lat, e.latlng.lng, selectedProvince || "");
+    const prov = findProvinceByLatLng(e.latlng.lat, e.latlng.lng) || selectedProvince || "";
+    if (prov) selectedProvince = prov;
+    setPendingPin(e.latlng.lat, e.latlng.lng, prov);
+    refreshAll();
   });
 
   clearProvinceBtn?.addEventListener("click", () => {
@@ -535,12 +592,10 @@
     const province = storyProvince?.value || "";
     const locationText = storyLocation?.value.trim() || province || "Việt Nam";
     const title = document.getElementById("storyTitle")?.value.trim();
-    const category = document.getElementById("storyCategory")?.value || "Đời thường";
-    const author = document.getElementById("storyAuthor")?.value.trim();
     const dateValue = storyDateInput?.value || "";
     const content = document.getElementById("storyContent")?.value.trim();
 
-    if (!title || !author || !content) return;
+    if (!title || !content) return;
 
     const submitBtn = storyForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
@@ -569,8 +624,6 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          category,
-          author,
           date: dateValue,
           province,
           location: locationText,
@@ -609,13 +662,11 @@
     currentModalStory = story;
     modalImage.src = story.image;
     modalImage.alt = story.title;
-    modalCategory.textContent = story.category;
     const prov = resolveStoryProvince(story);
     const locDisplay = story.location && story.location !== prov ? `${story.location}, ${prov}` : prov || story.location || "Việt Nam";
     modalInfo.textContent = `${locDisplay} · Chụp ngày ${story.date}`;
     modalTitle.textContent = story.title;
     modalText.textContent = story.content;
-    modalAuthor.textContent = `Ghi lại bởi ${story.author}`;
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
   };
@@ -845,8 +896,11 @@
         remotePlaces = [place];
         renderSearchDropdown(false);
         if (autoSelectIfSingle) {
+          const prov = findProvinceByLatLng(place.lat, place.lng) || selectedProvince || "";
+          if (prov) selectedProvince = prov;
           map.flyTo([place.lat, place.lng], 15, { duration: 0.8 });
-          setPendingPin(place.lat, place.lng, selectedProvince || "");
+          setPendingPin(place.lat, place.lng, prov);
+          refreshAll();
           if (searchResults) searchResults.hidden = true;
         }
         return;
@@ -886,7 +940,7 @@
         renderSearchDropdown(false);
         if (autoSelectIfSingle && mapped.length === 1) {
           const first = mapped[0];
-          const guessedProv = guessProvinceFromAddress(first.display);
+          const guessedProv = findProvinceByLatLng(first.lat, first.lng) || guessProvinceFromAddress(first.display);
           if (guessedProv) selectedProvince = guessedProv;
           map.flyTo([first.lat, first.lng], 14, { duration: 0.8 });
           setPendingPin(first.lat, first.lng, guessedProv, first.name);

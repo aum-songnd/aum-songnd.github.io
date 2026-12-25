@@ -441,8 +441,8 @@ export default {
         const content = String(body.content || "").trim().slice(0, 4000);
         const rawImage = String(body.image || "").trim();
 
-        if (!title || !author || !content) {
-          return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề, tác giả và nội dung." }, 400);
+        if (!title || !content) {
+          return jsonResponse({ error: "Vui lòng nhập đầy đủ tiêu đề và nội dung." }, 400);
         }
 
         const isHttpImage = /^https?:\/\//i.test(rawImage);

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=20261225-v14" />
+  <link rel="stylesheet" href="styles.css?v=20261225-v15" />
 </head>
 
 <body>
@@ -105,22 +105,6 @@
               <input type="text" id="storyTitle" placeholder="Ví dụ: Bình minh trên đảo..." required />
             </div>
             <div class="field">
-              <label for="storyCategory">Chủ đề</label>
-              <select id="storyCategory">
-                <option value="Đời thường">Đời thường</option>
-                <option value="Hành trình">Hành trình</option>
-                <option value="Con người">Con người</option>
-                <option value="Thiên nhiên">Thiên nhiên</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="storyAuthor">Tác giả / Bút danh</label>
-              <input type="text" id="storyAuthor" placeholder="Tên của bạn" required />
-            </div>
-            <div class="field">
               <label for="storyDate">Ngày chụp ảnh</label>
               <input type="date" id="storyDate" required />
             </div>
@@ -161,13 +145,12 @@
       <img id="modalImage" src="" alt="" class="modal-img" />
       <div class="modal-body">
         <div class="modal-meta">
-          <span id="modalCategory" class="story-tag"></span>
           <span id="modalInfo"></span>
         </div>
         <h2 id="modalTitle"></h2>
         <p id="modalText" class="modal-text"></p>
         <div class="modal-footer">
-          <div id="modalAuthor" class="modal-author"></div>
+          <span></span>
           <button type="button" id="modalDeleteBtn" class="btn-danger-outline">Xóa bài viết</button>
         </div>
       </div>
@@ -175,7 +158,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="script.js?v=20261225-v14"></script>
+  <script src="script.js?v=20261225-v15"></script>
 </body>
 
 </html>
